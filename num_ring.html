@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<title>数字圆环</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0b1220;--panel:#1e293b;--panel2:#111b2d;--line:#34445b;
+  --text:#f2f6fc;--muted:#aab7c8;--blue:#4388f5;--green:#2dcc78;
+  --mint:#66e3d2;--gold:#f4cb78;
+  font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 36% 0%,#1a2b43 0,transparent 48%),var(--bg);color:var(--text)}
+button,input{font:inherit}
+button{cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible,svg:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+[hidden]{display:none!important}
+main{width:min(1160px,100%);margin:auto;padding:22px 24px 32px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.top-actions{display:flex;gap:9px}
+.icon-btn{width:43px;height:43px;border-radius:13px;border:1px solid #3b4c64;background:#1c2a3e;display:grid;place-items:center;font-size:22px;transition:transform .15s,border-color .15s,background .15s}
+.icon-btn:hover{transform:translateY(-1px);border-color:#7d91ad;background:#26374e}
+#settingsButton{font-size:23px}
+header{text-align:center;padding:0 10px}
+.eyebrow{font-size:11px;letter-spacing:.22em;color:var(--mint);font-weight:800}
+h1{font-size:clamp(30px,4vw,43px);margin:5px 0 7px;letter-spacing:.04em}
+header p{margin:0;color:var(--muted);font-size:14px;line-height:1.65}
+.launch-actions{display:flex;justify-content:center;gap:14px;margin:20px 0 12px}
+.launch-actions button{border:0;border-radius:12px;min-width:150px;padding:12px 22px;font-size:18px;font-weight:800;box-shadow:0 5px 16px #0003;transition:transform .15s,filter .15s}
+.launch-actions button:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.start-btn{background:var(--green);color:#062b19}
+.specify-btn{background:var(--blue);color:#071a36}
+.meta{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px auto 18px;max-width:980px}
+.meta-chip{display:flex;align-items:center;gap:6px;border:1px solid #33455e;background:#172438;border-radius:999px;padding:7px 11px;color:#dce7f5;font-size:12px}
+.meta-chip b{color:#fff;font-variant-numeric:tabular-nums}
+.meta-chip.timer b{color:#77e6d5;font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:18px;align-items:start;margin-top:14px}
+.board,.panel{background:rgba(20,31,49,.94);border:1px solid #2c3d55;border-radius:22px;box-shadow:0 16px 40px #0002}
+.board{padding:12px 13px 15px;min-width:0}
+.board-top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px 0;color:var(--muted);font-size:12px}
+.board-top .fixed{color:var(--gold)}
+.board-top .guide{display:flex;align-items:center;gap:6px}
+.board-top .guide i{width:8px;height:8px;border-radius:50%;background:var(--mint);display:inline-block}
+#wheel{display:block;width:100%;max-width:690px;height:auto;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none;overflow:visible}
+#wheel text{font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;pointer-events:none;dominant-baseline:central;text-anchor:middle;font-variant-numeric:tabular-nums}
+#wheel .move-ring{cursor:grab}
+#wheel.dragging .move-ring{cursor:grabbing}
+.board-foot{text-align:center;color:#93a4ba;font-size:12px;line-height:1.65;padding:0 8px}
+.panel{padding:19px}
+.panel h2{font-size:16px;margin:0 0 10px}
+.idle-state{min-height:220px;display:flex;flex-direction:column;justify-content:center}
+.idle-state .idle-icon{font-size:34px;text-align:center;margin-bottom:10px}
+.idle-state h2{text-align:center;font-size:18px}
+.idle-state p{margin:0;color:var(--muted);font-size:13px;line-height:1.75;text-align:center}
+.active-state .metric{font-size:39px;line-height:1.1;letter-spacing:-.04em;font-weight:780;margin:10px 0 4px;font-variant-numeric:tabular-nums}
+.active-state .metric span{font-size:19px;color:var(--muted);font-weight:500}
+.progress{height:7px;background:#29384d;border-radius:9px;overflow:hidden;margin:13px 0 10px}
+.progress>div{height:100%;width:0;background:var(--mint);border-radius:9px;transition:width .2s}
+.status{color:var(--muted);font-size:12px;line-height:1.6;min-height:38px}
+.status.win{color:var(--mint);font-weight:750}
+.stat-line{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:8px}
+.stat-line b{color:var(--text);font-variant-numeric:tabular-nums}
+.rule{height:1px;background:#2d3d53;margin:16px 0}
+.ring-list{display:grid;grid-template-columns:1fr;gap:7px;margin-top:10px}
+.ring-row{display:grid;grid-template-columns:minmax(0,1fr) 34px 34px;gap:6px;align-items:center}
+.ring-name,.step{height:34px;border:1px solid #3a4d66;background:#1a2a40;border-radius:9px}
+.ring-name{display:flex;align-items:center;gap:8px;padding:0 9px;text-align:left;font-size:12px;min-width:0}
+.ring-name[aria-pressed=true]{border-color:var(--mint);background:#1d3b42}
+.ring-name .number{margin-left:auto;color:var(--muted);font-size:10px;font-variant-numeric:tabular-nums}
+.swatch{width:9px;height:9px;display:inline-block;border-radius:50%;flex:none}
+.step{font-size:18px;line-height:1}
+.step:hover,.secondary:hover{background:#2a3d56}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.actions button{border-radius:10px;padding:10px 6px;font-size:13px;font-weight:700}
+.primary{background:var(--mint);color:#092922;border:1px solid var(--mint)}
+.primary:hover{background:#9af2e6}
+.secondary{background:#1a2a40;border:1px solid #3a4d66}
+.small{font-size:11px;color:var(--muted);line-height:1.6;margin:9px 0 0}
+.check{width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums;margin-top:8px}
+.check th{color:var(--muted);font-weight:500}
+.check td,.check th{text-align:right;padding:4px 2px}
+.check td:first-child,.check th:first-child{text-align:left}
+.check .ok{color:var(--mint)}
+.check .bad{color:#f3b5a9}
+.check td:last-child{width:20px}
+details summary{cursor:pointer;color:var(--muted);font-size:12px}
+details[open] summary{color:var(--text)}
+.footer{margin-top:18px;color:#8294ac;font-size:11px;text-align:center;line-height:1.6}
+/* modal */
+.modal-layer{position:fixed;inset:0;z-index:20;background:#020711bf;display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(5px)}
+.modal-card{width:min(520px,100%);max-height:min(88vh,760px);overflow:auto;background:#1e293b;border:1px solid #3b4a60;border-radius:17px;box-shadow:0 22px 70px #0008;padding:24px 25px 22px}
+.modal-title{display:flex;align-items:center;justify-content:center;gap:10px;font-size:22px;font-weight:800;margin:0 0 24px}
+.modal-title .emoji{font-size:23px}
+.settings-grid{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:19px 14px;align-items:center}
+.settings-grid label{font-size:16px;color:#c6d0de}
+.settings-grid input,.id-input{width:100%;height:45px;border:1px solid #43536a;border-radius:9px;background:#101a2c;color:#f7f9fc;text-align:center;font-size:18px;font-weight:700;padding:0 10px;outline:none}
+.settings-grid input:focus,.id-input:focus{border-color:#6da4ff;box-shadow:0 0 0 2px #4388f533}
+.range-inputs{display:grid;grid-template-columns:1fr 18px 1fr;align-items:center;gap:5px}
+.range-inputs span{text-align:center;color:#aab7c8}
+.range-inputs input{min-width:0}
+.mode-row{display:flex;align-items:center;justify-content:center;gap:12px;margin:25px 0 27px}
+.mode-label{font-size:14px;color:#66768e;font-weight:700;padding:7px 9px;border-radius:8px;white-space:nowrap}
+.mode-label.active.challenge{color:#65a6ff;background:#233c5e}
+.mode-label.active.practice{color:#45df8d;background:#204d46}
+.mode-toggle{width:58px;height:31px;border:0;border-radius:999px;background:#4388f5;padding:4px;display:flex;align-items:center;justify-content:flex-start;transition:background .2s;flex:none}
+.mode-toggle .knob{width:23px;height:23px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0004;transition:transform .2s}
+.mode-toggle.practice{background:#36d780;justify-content:flex-end}
+.modal-actions{display:flex;justify-content:center;gap:16px;margin-top:4px}
+.modal-actions button{min-width:98px;border:0;border-radius:9px;padding:11px 20px;font-size:15px;font-weight:800}
+.cancel-btn{background:#4a596e;color:#fff}
+.apply-btn{background:#3d82f4;color:#fff}
+.modal-note{color:#9cabc0;font-size:12px;line-height:1.6;margin:14px 0 0;text-align:center}
+.field-error{min-height:18px;color:#ff9f91;font-size:12px;text-align:center;margin:10px 0 0}
+.id-form{display:grid;gap:13px}
+.id-input{text-align:left;letter-spacing:.08em;text-transform:uppercase}
+.help-intro{font-size:13px;color:#b8c5d7;line-height:1.7;margin:-8px 0 14px}
+.solution-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.solution-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#142136;border:1px solid #33445d;border-radius:9px;padding:10px 12px;font-size:13px}
+.solution-list b{color:#78e5d4}
+.solution-summary{color:#9aabc0;font-size:12px;line-height:1.6;margin-top:13px}
+.share-box{width:100%;min-height:74px;resize:vertical;background:#101a2c;color:#eaf1fa;border:1px solid #43536a;border-radius:9px;padding:10px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;bottom:22px;z-index:40;transform:translateX(-50%);background:#26374e;border:1px solid #526985;border-radius:11px;padding:11px 16px;color:#f2f6fc;font-size:13px;box-shadow:0 8px 28px #0006;max-width:min(92vw,560px);text-align:center}
+@media(max-width:850px){main{padding:16px 13px 26px}.layout{grid-template-columns:1fr;gap:12px}.panel{padding:16px}.active-state .ring-list{grid-template-columns:repeat(2,minmax(0,1fr))}.ring-row{grid-template-columns:minmax(0,1fr) 32px 32px}.board{padding:9px 5px 13px}.meta{margin-bottom:12px}}
+@media(max-width:480px){.launch-actions{gap:9px;margin-top:16px}.launch-actions button{min-width:0;flex:1;max-width:190px;padding:11px 8px;font-size:16px}.meta-chip{font-size:11px;padding:6px 9px}.topbar{margin-bottom:5px}.modal-card{padding:21px 17px 19px}.settings-grid{grid-template-columns:minmax(0,1fr) 132px;gap:16px 8px}.settings-grid label{font-size:14px}.mode-row{gap:5px}.mode-label{font-size:12px;padding:7px 6px}.active-state .ring-list{grid-template-columns:1fr 1fr}.board-top{font-size:10px}}
+@media(max-width:350px){.active-state .ring-list{grid-template-columns:1fr}.settings-grid{grid-template-columns:1fr 118px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <button class="icon-btn" id="settingsButton" type="button" aria-label="游戏设置" title="游戏设置">⚙</button>
+    <div class="top-actions">
+      <button class="icon-btn" id="shareButton" type="button" aria-label="分享题目" title="分享当前题目">🔗</button>
+      <button class="icon-btn" id="helpButton" type="button" aria-label="查看答案步骤" title="查看答案步骤">💡</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="eyebrow">NUMBER RINGS / UNIQUE PUZZLE</div>
+    <h1>数字圆环</h1>
+    <p>旋转所有内环，让每个方向上的数字之和等于最外环的目标数字。</p>
+  </header>
+
+  <div class="launch-actions">
+    <button class="start-btn" id="startButton" type="button">开始游戏</button>
+    <button class="specify-btn" id="specifyButton" type="button">指定编号</button>
+  </div>
+  <div class="meta" id="gameMeta" hidden aria-live="polite"></div>
+
+  <div class="layout">
+    <section class="board" aria-label="数字圆环游戏区域">
+      <div class="board-top">
+        <span class="fixed">▣ 最外环固定 · 目标数字</span>
+        <span class="guide"><i></i> 每格 30°</span>
+      </div>
+      <svg id="wheel" viewBox="0 0 720 720" role="group" aria-label="数字圆环，可拖动内环旋转" tabindex="0"></svg>
+      <div class="board-foot" id="boardHint">圆环内的数字将在开始游戏后显示。<br>按住任意内环，沿圆周方向拖动即可旋转。</div>
+    </section>
+
+    <aside class="panel">
+      <div class="idle-state" id="idlePanel">
+        <div class="idle-icon">◎</div>
+        <h2>准备开始</h2>
+        <p>点击「开始游戏」随机生成一道唯一解题目，或输入 1–6 位字母数字编号，重现同一道题目。</p>
+      </div>
+      <div class="active-state" id="activePanel" hidden>
+        <div id="practiceProgress">
+          <h2>匹配进度</h2>
+          <div class="metric" id="metric">0 <span>/ 12</span></div>
+          <div class="progress" role="progressbar" aria-label="匹配进度" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0" id="progressBar"><div id="progressFill"></div></div>
+        </div>
+        <div class="status" id="status" role="status" aria-live="polite"></div>
+        <div class="stat-line"><span>旋转次数</span><b id="moves">0</b></div>
+        <div class="stat-line"><span>作答时间</span><b id="panelTimer">00:00</b></div>
+        <div class="rule"></div>
+        <h2>旋转内环</h2>
+        <div class="ring-list" id="ringControls"></div>
+        <p class="small">点击圆环名称选中，也可使用左右箭头逐格旋转；选中后按键盘 ← / → 也可操作。</p>
+        <div id="practiceChecks">
+          <div class="rule"></div>
+          <details>
+            <summary>查看各方向的求和结果</summary>
+            <table class="check">
+              <thead><tr><th>方向</th><th>当前</th><th>目标</th><th>差值</th><th></th></tr></thead>
+              <tbody id="checks"></tbody>
+            </table>
+          </details>
+        </div>
+        <div class="rule"></div>
+        <div class="actions">
+          <button class="secondary" id="resetButton" type="button">重置本局</button>
+          <button class="primary" id="newButton" type="button">新的一局</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <div class="footer">12 个方向 · 每格 30° · 每道已生成题目均经过唯一解验证</div>
+</main>
+
+<!-- settings modal -->
+<div class="modal-layer" id="settingsModal" hidden>
+  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <h2 class="modal-title" id="settingsTitle"><span class="emoji">⚙️</span> 游戏设置</h2>
+    <div class="settings-grid">
+      <label for="ringCountInput">转环数量 (1–8)</label>
+      <input id="ringCountInput" type="number" min="1" max="8" step="1" value="5">
+      <label>目标数字范围</label>
+      <div class="range-inputs">
+        <input id="targetMinInput" type="number" min="1" max="9999" step="1" value="1" aria-label="目标数字最小值">
+        <span>–</span>
+        <input id="targetMaxInput" type="number" min="1" max="9999" step="1" value="100" aria-label="目标数字最大值">
+      </div>
+    </div>
+    <p class="modal-note" style="margin:12px 0 -2px">实际目标下限为你设置的最小值与转环数量中的较大值（每个内环数字均为正整数）。</p>
+    <div class="mode-row" aria-label="游戏模式">
+      <span class="mode-label active challenge" id="challengeLabel">挑战模式</span>
+      <button class="mode-toggle" id="modeToggle" type="button" aria-label="切换游戏模式" aria-pressed="false"><span class="knob"></span></button>
+      <span class="mode-label" id="practiceLabel">练习模式</span>
+    </div>
+    <div class="field-error" id="settingsError" aria-live="polite"></div>
+    <div class="modal-actions">
+      <button class="cancel-btn" id="settingsCancel" type="button">取消</button>
+      <button class="apply-btn" id="settingsApply" type="button">应用</button>
+    </div>
+  </section>
+</div>
+
+<!-- specify id modal -->
+<div class="modal-layer" id="idModal" hidden>
+  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="idTitle">
+    <h2 class="modal-title" id="idTitle"><span class="emoji">🔢</span> 指定题目编号</h2>
+    <form class="id-form" id="idForm">
+      <input class="id-input" id="idInput" type="text" maxlength="6" minlength="1" pattern="[A-Za-z0-9]{1,6}" autocomplete="off" placeholder="请输入 1–6 位字母或数字" aria-label="题目编号" required>
+      <p class="modal-note">相同编号与相同设置参数，将生成完全相同的题目。</p>
+      <div class="field-error" id="idError" aria-live="polite"></div>
+      <div class="modal-actions">
+        <button class="cancel-btn" id="idCancel" type="button">取消</button>
+        <button class="apply-btn" type="submit">生成题目</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<!-- answer modal -->
+<div class="modal-layer" id="helpModal" hidden>
+  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <h2 class="modal-title" id="helpTitle"><span class="emoji">💡</span> 答案操作步骤</h2>
+    <div id="helpContent"></div>
+    <div class="modal-actions" style="margin-top:20px">
+      <button class="apply-btn" id="helpClose" type="button">关闭</button>
+    </div>
+  </section>
+</div>
+
+<!-- share modal -->
+<div class="modal-layer" id="shareModal" hidden>
+  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <h2 class="modal-title" id="shareTitle"><span class="emoji">🔗</span> 分享当前题目</h2>
+    <p class="help-intro" id="shareDescription">复制下面的链接，即可分享相同编号和参数的题目。</p>
+    <textarea class="share-box" id="shareUrl" readonly aria-label="题目分享链接"></textarea>
+    <div class="modal-actions" style="margin-top:18px">
+      <button class="cancel-btn" id="shareClose" type="button">关闭</button>
+      <button class="apply-btn" id="copyShare" type="button">复制链接</button>
+    </div>
+    <p class="modal-note" id="shareNote"></p>
+  </section>
+</div>
+
+<div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+
+const NS='http://www.w3.org/2000/svg';
+const C=360, STEP=Math.PI/6, OUTER_INNER=300, OUTER_OUTER=350, HUB_R=44;
+const PALETTE=[
+  {line:'#80c8f0',fill:'#172e43'},
+  {line:'#a8b7fa',fill:'#232f4b'},
+  {line:'#c3a8ea',fill:'#302c48'},
+  {line:'#e9aece',fill:'#3a2a43'},
+  {line:'#f0bd95',fill:'#413329'},
+  {line:'#8ed9c1',fill:'#263e3b'},
+  {line:'#f0a8a0',fill:'#432f38'},
+  {line:'#d9c17d',fill:'#403b2b'}
+];
+const $=id=>document.getElementById(id);
+const mod=(v,n=12)=>((v%n)+n)%n;
+const polar=(r,a)=>[C+r*Math.sin(a),C-r*Math.cos(a)];
+const svg=$('wheel');
+
+let settings={ringCount:5,min:1,max:100,mode:'challenge'};
+let draftMode='challenge';
+let game=null;
+let active=false,won=false,selected=0,moves=0,drag=null;
+let timerStartedAt=0,elapsedMs=0,timerInterval=null;
+let ringViews=[],targetViews=[],controlViews=[],checkViews=[];
+let toastTimeout=null;
+
+function svgEl(tag,attrs={},parent=svg){
+  const node=document.createElementNS(NS,tag);
+  for(const [key,value] of Object.entries(attrs)) node.setAttribute(key,String(value));
+  parent.appendChild(node);
+  return node;
+}
+function pointText(r,a){const [x,y]=polar(r,a);return{x,y};}
+function sectorPath(inner,outer,a,b){
+  const p=polar(outer,a),q=polar(outer,b),s=polar(inner,b),t=polar(inner,a);
+  return `M ${p.join(' ')} A ${outer} ${outer} 0 0 1 ${q.join(' ')} L ${s.join(' ')} A ${inner} ${inner} 0 0 0 ${t.join(' ')} Z`;
+}
+function hashString(str){
+  let h=2166136261;
+  for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}
+  return (h>>>0)||0x9e3779b9;
+}
+function mulberry32(seed){
+  let a=seed>>>0;
+  return function(){
+    a=(a+0x6D2B79F5)|0;
+    let t=a;
+    t=Math.imul(t^(t>>>15),t|1);
+    t^=t+Math.imul(t^(t>>>7),t|61);
+    return ((t^(t>>>14))>>>0)/4294967296;
+  };
+}
+function randomInt(rng,min,max){return min+Math.floor(rng()*(max-min+1));}
+function hasRotationalSymmetry(values){
+  for(let shift=1;shift<12;shift++){
+    let same=true;
+    for(let j=0;j<12;j++){if(values[j]!==values[mod(j+shift)]){same=false;break;}}
+    if(same)return true;
+  }
+  return false;
+}
+function randomAperiodicBits(rng){
+  for(let attempt=0;attempt<2000;attempt++){
+    const bits=Array.from({length:12},()=>rng()<.5?0:1);
+    const ones=bits.reduce((s,v)=>s+v,0);
+    if(ones>=3&&ones<=9&&!hasRotationalSymmetry(bits))return bits;
+  }
+  return null;
+}
+function sumVector(rings,offsets){
+  return Array.from({length:12},(_,j)=>rings.reduce((sum,ring,i)=>sum+ring[mod(j-offsets[i])],0));
+}
+function enumerateHalf(rings,indices){
+  const map=new Map(),sums=Array(12).fill(0),choice=Array(indices.length).fill(0);
+  function visit(depth){
+    if(depth===indices.length){
+      const key=sums.join(',');
+      const existing=map.get(key);
+      if(existing)existing.count=Math.min(2,existing.count+1);
+      else map.set(key,{count:1,offsets:choice.slice()});
+      return;
+    }
+    const ring=rings[indices[depth]];
+    for(let shift=0;shift<12;shift++){
+      choice[depth]=shift;
+      for(let j=0;j<12;j++)sums[j]+=ring[mod(j-shift)];
+      visit(depth+1);
+      for(let j=0;j<12;j++)sums[j]-=ring[mod(j-shift)];
+    }
+  }
+  visit(0);
+  return map;
+}
+// Exhaustively checks all 12^N ring rotations using meet-in-the-middle.
+// A puzzle is accepted only when exactly one complete offset vector matches.
+function verifyUnique(rings,targets){
+  const n=rings.length,split=Math.floor(n/2);
+  const leftIndices=Array.from({length:split},(_,i)=>i);
+  const rightIndices=Array.from({length:n-split},(_,i)=>i+split);
+  const leftMap=enumerateHalf(rings,leftIndices);
+  const sums=Array(12).fill(0),choice=Array(rightIndices.length).fill(0);
+  let count=0,solution=null,stop=false;
+  function visit(depth){
+    if(stop)return;
+    if(depth===rightIndices.length){
+      const need=targets.map((v,j)=>v-sums[j]);
+      const entry=leftMap.get(need.join(','));
+      if(entry){
+        count+=entry.count;
+        if(count===1){
+          solution=Array(n);
+          leftIndices.forEach((idx,k)=>solution[idx]=entry.offsets[k]);
+          rightIndices.forEach((idx,k)=>solution[idx]=choice[k]);
+        }else stop=true;
+      }
+      return;
+    }
+    const ring=rings[rightIndices[depth]];
+    for(let shift=0;shift<12;shift++){
+      choice[depth]=shift;
+      for(let j=0;j<12;j++)sums[j]+=ring[mod(j-shift)];
+      visit(depth+1);
+      for(let j=0;j<12;j++)sums[j]-=ring[mod(j-shift)];
+      if(stop)return;
+    }
+  }
+  visit(0);
+  return {count,solution};
+}
+function distribute(total,n,rng){
+  if(n===1)return [total];
+  // Use deliberately uneven random weights so the inner-ring values do not
+  // collapse into a narrow band around an average contribution.
+  const weights=Array.from({length:n},()=>.035+Math.pow(rng(),2.15)*2.8);
+  const weightSum=weights.reduce((a,b)=>a+b,0);
+  const distributable=total-n; // reserve one positive unit for every inner ring
+  const parts=weights.map(w=>Math.floor(distributable*w/weightSum));
+  let remaining=distributable-parts.reduce((a,b)=>a+b,0);
+  while(remaining-->0)parts[randomInt(rng,0,n-1)]++;
+  return parts.map(value=>value+1);
+}
+function shuffle(values,rng){
+  for(let i=values.length-1;i>0;i--){
+    const j=randomInt(rng,0,i);
+    [values[i],values[j]]=[values[j],values[i]];
+  }
+  return values;
+}
+function makeStratifiedTargets(rng,min,max){
+  // Divide the full configured range into 12 bands and draw one target from
+  // each band. This guarantees a broad low-to-high spread in every puzzle.
+  const span=max-min+1;
+  const values=[];
+  for(let i=0;i<12;i++){
+    const low=min+Math.floor(i*span/12);
+    const high=min+Math.floor((i+1)*span/12)-1;
+    values.push(low<=high?randomInt(rng,low,high):randomInt(rng,min,max));
+  }
+  return shuffle(values,rng);
+}
+function makePuzzle(id,opts){
+  // Versioned seed: the same ID and parameters always reproduce the same
+  // widely-distributed puzzle under this generator.
+  const seedText=`number-rings-v4|${id.toUpperCase()}|${opts.ringCount}|${opts.min}|${opts.max}`;
+  const rng=mulberry32(hashString(seedText));
+  const n=opts.ringCount;
+  const effectiveMin=Math.max(opts.min,n);
+  if(opts.max<effectiveMin)throw new Error(`目标最大值至少需要为 ${n}，因为每个内环数字均为正整数。`);
+  const rangeWidth=opts.max-effectiveMin+1;
+  const minimumRingSpread=Math.max(2,Math.floor(rangeWidth/(n*5)));
+
+  // Targets span the entire feasible range. Each target is then split into
+  // independently randomized, uneven contributions across the inner rings.
+  // The resulting rotation system is exhaustively checked before acceptance.
+  for(let attempt=0;attempt<500;attempt++){
+    const targets=makeStratifiedTargets(rng,effectiveMin,opts.max);
+    if(hasRotationalSymmetry(targets))continue;
+    const solution=Array.from({length:n},()=>randomInt(rng,0,11));
+    const rings=Array.from({length:n},()=>Array(12).fill(0));
+    for(let j=0;j<12;j++){
+      const parts=distribute(targets[j],n,rng);
+      for(let i=0;i<n;i++)rings[i][mod(j-solution[i])]=parts[i];
+    }
+    if(rings.some(row=>hasRotationalSymmetry(row)))continue;
+    // Reject any candidate whose individual inner ring is too uniform.
+    if(rings.some(row=>Math.max(...row)-Math.min(...row)<minimumRingSpread))continue;
+    const check=verifyUnique(rings,targets);
+    if(check.count===1)return {rings,targets,solution:check.solution,method:'verified-random'};
+  }
+  throw new Error('当前参数组合暂时无法生成满足唯一解和数字分散要求的题目。请扩大目标范围，或减少转环数量后重试。');
+}
+function randomQuestionId(){
+  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes=new Uint8Array(6);
+  if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(bytes);
+  else for(let i=0;i<6;i++)bytes[i]=Math.floor(Math.random()*256);
+  return Array.from(bytes,b=>chars[b%chars.length]).join('');
+}
+function randomScramble(solution,rng){
+  let offsets;
+  do{offsets=solution.map(()=>Math.floor(rng()*12));}
+  while(offsets.every((v,i)=>v===solution[i]));
+  return offsets;
+}
+function stopTimer(){
+  if(timerInterval!==null){clearInterval(timerInterval);timerInterval=null;}
+  if(timerStartedAt)elapsedMs=Date.now()-timerStartedAt;
+  timerStartedAt=0;
+  updateTimeLabels();
+}
+function startTimer(){
+  if(timerInterval!==null)clearInterval(timerInterval);
+  elapsedMs=0;timerStartedAt=Date.now();
+  updateTimeLabels();
+  timerInterval=setInterval(()=>{
+    if(!won&&active){elapsedMs=Date.now()-timerStartedAt;updateTimeLabels();updateMeta();}
+  },1000);
+}
+function formatTime(ms){
+  const total=Math.max(0,Math.floor(ms/1000));
+  const h=Math.floor(total/3600),m=Math.floor((total%3600)/60),s=total%60;
+  return h>0?`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`:`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+function updateTimeLabels(){
+  const time=formatTime(elapsedMs);
+  $('panelTimer').textContent=time;
+}
+function showToast(message){
+  $('toast').textContent=message;$('toast').hidden=false;
+  clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>$('toast').hidden=true,3000);
+}
+function openModal(id){
+  $(id).hidden=false;
+  const focusable=$(id).querySelector('input,button,textarea');
+  if(focusable)setTimeout(()=>focusable.focus(),20);
+}
+function closeModal(id){$(id).hidden=true;}
+function closeAllModals(){['settingsModal','idModal','helpModal','shareModal'].forEach(closeModal);}
+function setMode(mode){
+  settings.mode=mode;
+  const practice=mode==='practice';
+  $('modeToggle').classList.toggle('practice',practice);
+  $('modeToggle').setAttribute('aria-pressed',String(practice));
+  $('challengeLabel').classList.toggle('active',!practice);
+  $('challengeLabel').classList.toggle('challenge',!practice);
+  $('practiceLabel').classList.toggle('active',practice);
+  $('practiceLabel').classList.toggle('practice',practice);
+}
+function syncSettingsInputs(){
+  $('ringCountInput').value=settings.ringCount;
+  $('targetMinInput').value=settings.min;
+  $('targetMaxInput').value=settings.max;
+  draftMode=settings.mode;
+  setMode(draftMode);
+}
+function clearGame(){
+  stopTimer();cancelDrag();
+  active=false;won=false;game=null;moves=0;selected=0;
+  $('gameMeta').hidden=true;
+  $('idlePanel').hidden=false;$('activePanel').hidden=true;
+  $('boardHint').innerHTML='圆环内的数字将在开始游戏后显示。<br>按住任意内环，沿圆周方向拖动即可旋转。';
+  buildBoard();
+}
+function startPuzzle(rawId){
+  const id=String(rawId||'').trim().toUpperCase();
+  if(!/^[A-Z0-9]{1,6}$/.test(id)){
+    showToast('编号格式不正确，请输入 1–6 位字母或数字。');return false;
+  }
+  closeAllModals();
+  clearGame();
+  try{
+    const puzzle=makePuzzle(id,settings);
+    const scrambleRng=mulberry32(hashString(`number-rings-v4-scramble|${id}|${settings.ringCount}|${settings.min}|${settings.max}`));
+    const initial=randomScramble(puzzle.solution,scrambleRng);
+    game={id,rings:puzzle.rings,targets:puzzle.targets,solution:puzzle.solution,initial,offsets:initial.slice()};
+    active=true;won=false;moves=0;selected=0;
+    $('idlePanel').hidden=true;$('activePanel').hidden=false;
+    $('boardHint').innerHTML=settings.mode==='practice'
+      ?'练习模式：外环小字显示当前加和。<br>拖动内环，松手后自动吸附到最近的 30°。'
+      :'挑战模式：外环仅显示目标数字，不显示当前加和。<br>拖动内环，松手后自动吸附到最近的 30°。';
+    startTimer();
+    buildBoard();
+    updateMeta();
+    renderGame();
+    return true;
+  }catch(error){
+    clearGame();
+    showToast(error.message||'题目生成失败，请调整参数后重试。');
+    return false;
+  }
+}
+function startRandomGame(){startPuzzle(randomQuestionId());}
+function resetGame(){
+  if(!game)return;
+  cancelDrag();game.offsets=game.initial.slice();selected=0;moves=0;won=false;
+  startTimer();renderGame();
+}
+function makeRingControls(){
+  const root=$('ringControls');root.replaceChildren();controlViews=[];
+  for(let i=0;i<settings.ringCount;i++){
+    const row=document.createElement('div');row.className='ring-row';
+    const name=document.createElement('button');name.className='ring-name';name.type='button';name.setAttribute('aria-pressed','false');
+    const swatch=document.createElement('i');swatch.className='swatch';swatch.style.background=PALETTE[i%PALETTE.length].line;
+    const title=document.createElement('span');title.textContent=`内环 ${i+1}`;
+    const number=document.createElement('span');number.className='number';number.textContent='0°';
+    name.append(swatch,title,number);name.addEventListener('click',()=>{selected=i;drawSelection();});
+    row.append(name);
+    for(const dir of [-1,1]){
+      const step=document.createElement('button');step.type='button';step.className='step';step.textContent=dir===-1?'↶':'↷';
+      step.setAttribute('aria-label',`内环 ${i+1}${dir===-1?'逆':'顺'}时针旋转 30 度`);
+      step.addEventListener('click',()=>turn(i,dir));row.append(step);
+    }
+    root.append(row);controlViews.push({button:name,number});
+  }
+}
+function makeChecks(){
+  const body=$('checks');body.replaceChildren();checkViews=[];
+  for(let j=0;j<12;j++){
+    const tr=document.createElement('tr');
+    for(let i=0;i<5;i++)tr.append(document.createElement('td'));
+    tr.cells[0].textContent=`${j*30}°`;
+    body.append(tr);checkViews.push(tr);
+  }
+}
+function buildBoard(){
+  svg.replaceChildren();ringViews=[];targetViews=[];
+  svgEl('circle',{cx:C,cy:C,r:354,fill:'#0a1422',stroke:'#354760','stroke-width':1});
+  const targetGroup=svgEl('g',{'aria-label':'固定目标圆环'});
+  for(let j=0;j<12;j++){
+    const a=j*STEP,{inner,outer}= {inner:OUTER_INNER,outer:OUTER_OUTER};
+    const path=svgEl('path',{d:sectorPath(inner,outer,a-STEP/2,a+STEP/2),fill:'#393329',stroke:'#66583d','stroke-width':1},targetGroup);
+    const target=svgEl('text',{...pointText(326,a),fill:'#f5cc79','font-size':22,'font-weight':780},targetGroup);
+    const sum=svgEl('text',{...pointText(304,a),fill:'#d2c3a9','font-size':12,'font-weight':600},targetGroup);
+    target.textContent='';sum.textContent='';
+    targetViews.push({path,target,sum});
+  }
+  const n=settings.ringCount,thickness=(OUTER_INNER-(HUB_R+5))/n;
+  for(let i=0;i<n;i++){
+    const outer=OUTER_INNER-i*thickness;
+    const inner=OUTER_INNER-(i+1)*thickness+1;
+    const palette=PALETTE[i%PALETTE.length];
+    const group=svgEl('g',{class:'move-ring','data-ring':i,'aria-label':`内环 ${i+1}`});
+    svgEl('circle',{cx:C,cy:C,r:outer,fill:palette.fill,stroke:palette.line,'stroke-opacity':.38,'stroke-width':1},group);
+    svgEl('circle',{cx:C,cy:C,r:inner,fill:'#0d1828',stroke:palette.line,'stroke-opacity':.28,'stroke-width':1},group);
+    const lines=[],labels=[];
+    for(let j=0;j<12;j++){
+      lines.push(svgEl('line',{stroke:'#71839a','stroke-opacity':.58,'stroke-width':1},group));
+      labels.push(svgEl('text',{fill:palette.line,'font-size':Math.max(11,Math.min(22,thickness*.43)),'font-weight':760},group));
+    }
+    const border=svgEl('circle',{cx:C,cy:C,r:outer-.5,fill:'none',stroke:palette.line,'stroke-opacity':.22,'stroke-width':1,'pointer-events':'none'},group);
+    ringViews.push({group,lines,labels,border,inner,outer});
+  }
+  const guides=svgEl('g',{'pointer-events':'none'});
+  for(let j=0;j<12;j++){
+    const a=(j+.5)*STEP,[x1,y1]=polar(HUB_R+4,a),[x2,y2]=polar(OUTER_INNER,a);
+    svgEl('line',{x1,y1,x2,y2,stroke:'#d8e8fa','stroke-width':.8,'stroke-opacity':.10,'stroke-dasharray':'3 7'},guides);
+  }
+  const hub=svgEl('g',{'pointer-events':'none'});
+  svgEl('circle',{cx:C,cy:C,r:HUB_R,fill:'#0d1828',stroke:'#40536c','stroke-width':1.5},hub);
+  const hubText=svgEl('text',{x:C,y:C-3,fill:'#66e3d2','font-size':14,'font-weight':760},hub);
+  hubText.textContent=active?'旋转圆环':'READY';
+  const hubSub=svgEl('text',{x:C,y:C+14,fill:'#9aabc1','font-size':9},hub);
+  hubSub.textContent=active?'寻找唯一解':'点击开始游戏';
+  if(active)drawGameRings();
+  else{
+    ringViews.forEach((v,i)=>{
+      for(let j=0;j<12;j++){
+        const a=(j-.5)*STEP,[x1,y1]=polar(v.inner,a),[x2,y2]=polar(v.outer,a);
+        for(const [k,val] of Object.entries({x1,y1,x2,y2}))v.lines[j].setAttribute(k,val);
+      }
+    });
+  }
+}
+function drawGameRings(){
+  if(!game)return;
+  for(let i=0;i<settings.ringCount;i++){
+    const view=ringViews[i],r=(view.inner+view.outer)/2,offset=game.offsets[i];
+    for(let j=0;j<12;j++){
+      const a=(j+offset-.5)*STEP,[x1,y1]=polar(view.inner,a),[x2,y2]=polar(view.outer,a);
+      const line=view.lines[j];
+      for(const [k,val] of Object.entries({x1,y1,x2,y2}))line.setAttribute(k,val);
+      const label=view.labels[j],pos=pointText(r,(j+offset)*STEP);
+      label.setAttribute('x',pos.x);label.setAttribute('y',pos.y);
+      label.textContent=game.rings[i][j];
+    }
+  }
+}
+function drawSelection(){
+  ringViews.forEach((view,i)=>{
+    view.border.setAttribute('stroke-opacity',i===selected?1:.25);
+    view.border.setAttribute('stroke-width',i===selected?2.5:1);
+    if(controlViews[i]){
+      controlViews[i].button.setAttribute('aria-pressed',String(i===selected));
+      controlViews[i].number.textContent=`${mod(game?game.offsets[i]:0)*30}°`;
+    }
+  });
+}
+function updateMeta(){
+  if(!game)return;
+  const modeText=settings.mode==='practice'?'练习模式':'挑战模式';
+  const chips=[
+    ['题目编号',game.id],
+    ['转环数量',`${settings.ringCount}`],
+    ['作答时间',formatTime(elapsedMs),'timer'],
+    ['目标范围',`${settings.min}–${settings.max}`],
+    ['游戏模式',modeText]
+  ];
+  const root=$('gameMeta');root.replaceChildren();
+  for(const [label,value,extra] of chips){
+    const chip=document.createElement('span');chip.className='meta-chip'+(extra?' '+extra:'');
+    const l=document.createElement('span');l.textContent=label;
+    const b=document.createElement('b');b.textContent=value;
+    chip.append(l,b);root.append(chip);
+  }
+  root.hidden=false;
+}
+function drawStatus(){
+  if(!game)return;
+  const current=sumVector(game.rings,game.offsets);
+  let matched=0;
+  const practice=settings.mode==='practice';
+  for(let j=0;j<12;j++){
+    const ok=current[j]===game.targets[j];
+    if(ok)matched++;
+    const view=targetViews[j];
+    view.target.textContent=game.targets[j];
+    view.sum.textContent=practice?current[j]:'';
+    view.sum.style.display=practice?'':'none';
+    const showMatch=practice||matched===12;
+    view.path.setAttribute('fill',showMatch&&ok?'#164b43':'#393329');
+    view.path.setAttribute('stroke',showMatch&&ok?'#66e3d2':'#66583d');
+    view.target.setAttribute('fill',showMatch&&ok?'#a4f9e9':'#f5cc79');
+    view.sum.setAttribute('fill',ok?'#8bead8':'#d2c3a9');
+    if(checkViews[j]){
+      const cells=checkViews[j].cells,diff=current[j]-game.targets[j];
+      cells[1].textContent=current[j];cells[2].textContent=game.targets[j];
+      cells[3].textContent=diff>0?`+${diff}`:String(diff);
+      cells[4].textContent=ok?'✓':'·';
+      checkViews[j].className=ok?'ok':'bad';
+    }
+  }
+  won=matched===12;
+  $('practiceProgress').hidden=!practice;
+  $('practiceChecks').hidden=!practice;
+  if(practice){
+    $('metric').innerHTML=`${matched} <span>/ 12</span>`;
+    $('progressFill').style.width=`${matched/12*100}%`;
+    $('progressBar').setAttribute('aria-valuenow',matched);
+  }
+  const status=$('status');
+  status.classList.toggle('win',won);
+  if(won){
+    stopTimer();
+    status.textContent='恭喜通关！十二个方向全部匹配，且本题只有这一组解。';
+    $('boardHint').innerHTML='挑战成功！<br>本题已完成，点击「新的一局」开始下一道题。';
+    for(const v of targetViews){v.path.setAttribute('fill','#164b43');v.path.setAttribute('stroke','#66e3d2');v.target.setAttribute('fill','#a4f9e9');}
+  }else if(practice){
+    status.textContent=`还有 ${12-matched} 个方向未匹配。外环小字显示当前 ${settings.ringCount} 个内环的加和。`;
+  }else{
+    status.textContent='挑战模式不会显示各方向的加和结果。请自行旋转内环，完成全部匹配。';
+  }
+  $('moves').textContent=String(moves);
+  updateTimeLabels();updateMeta();
+}
+function renderGame(){
+  if(!active||!game)return;
+  drawGameRings();drawSelection();drawStatus();
+}
+function turn(index,direction){
+  if(!active||!game||won||drag)return;
+  selected=index;game.offsets[index]=mod(game.offsets[index]+direction);
+  moves++;renderGame();
+}
+function getPolar(event){
+  const point=svg.createSVGPoint();point.x=event.clientX;point.y=event.clientY;
+  const matrix=svg.getScreenCTM();if(!matrix)return{r:0,a:0};
+  const p=point.matrixTransform(matrix.inverse()),x=p.x-C,y=p.y-C;
+  return{r:Math.hypot(x,y),a:Math.atan2(x,-y)};
+}
+function cancelDrag(){
+  if(!drag)return;
+  const current=drag;drag=null;
+  svg.classList.remove('dragging');
+  if(svg.hasPointerCapture(current.id))svg.releasePointerCapture(current.id);
+  if(active&&game)drawGameRings();
+}
+svg.addEventListener('pointerdown',event=>{
+  if(!active||!game||won||drag||event.button!==0)return;
+  const point=getPolar(event);
+  const index=ringViews.findIndex(view=>point.r>=view.inner&&point.r<=view.outer);
+  if(index<0)return;
+  event.preventDefault();selected=index;drawSelection();
+  drag={index,id:event.pointerId,last:point.a,delta:0,base:game.offsets[index]};
+  svg.setPointerCapture(event.pointerId);svg.classList.add('dragging');
+});
+function updateDrag(event){
+  if(!drag||drag.id!==event.pointerId)return;
+  const point=getPolar(event);if(point.r<20)return;
+  let delta=point.a-drag.last;
+  delta=Math.atan2(Math.sin(delta),Math.cos(delta));
+  drag.delta+=delta;drag.last=point.a;
+  const view=ringViews[drag.index],r=(view.inner+view.outer)/2;
+  for(let j=0;j<12;j++){
+    const a=(j+drag.base+drag.delta/STEP-.5)*STEP,[x1,y1]=polar(view.inner,a),[x2,y2]=polar(view.outer,a);
+    const line=view.lines[j];for(const [k,val] of Object.entries({x1,y1,x2,y2}))line.setAttribute(k,val);
+    const pos=pointText(r,(j+drag.base+drag.delta/STEP)*STEP);
+    view.labels[j].setAttribute('x',pos.x);view.labels[j].setAttribute('y',pos.y);
+  }
+}
+svg.addEventListener('pointermove',updateDrag);
+svg.addEventListener('pointerup',event=>{
+  if(!drag||drag.id!==event.pointerId)return;
+  updateDrag(event);
+  const current=drag,index=current.index;
+  const next=mod(current.base+Math.round(current.delta/STEP));
+  cancelDrag();
+  if(next!==game.offsets[index])moves++;
+  game.offsets[index]=next;renderGame();
+});
+svg.addEventListener('pointercancel',event=>{if(drag&&drag.id===event.pointerId){cancelDrag();renderGame();}});
+svg.addEventListener('lostpointercapture',event=>{if(drag&&drag.id===event.pointerId){cancelDrag();renderGame();}});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'){closeAllModals();return;}
+  if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||event.target.matches('input,textarea,select,[contenteditable]'))return;
+  if(active&&game&&(event.key==='ArrowLeft'||event.key==='ArrowRight')){
+    event.preventDefault();turn(selected,event.key==='ArrowLeft'?-1:1);
+  }
+});
+
+function applySettings(){
+  const ringCount=Number($('ringCountInput').value);
+  const min=Number($('targetMinInput').value),max=Number($('targetMaxInput').value);
+  if(!Number.isInteger(ringCount)||ringCount<1||ringCount>8){$('settingsError').textContent='转环数量请输入 1–8 之间的整数。';return;}
+  if(!Number.isInteger(min)||!Number.isInteger(max)||min<1||max>9999||max<=min){
+    $('settingsError').textContent='目标范围须为 1–9999 之间的整数，且最大值必须大于最小值。';return;
+  }
+  if(max<ringCount){
+    $('settingsError').textContent=`最大目标数字至少需要为 ${ringCount}，因为每个内环数字均为正整数。`;return;
+  }
+  settings={ringCount,min,max,mode:draftMode};
+  closeModal('settingsModal');
+  clearGame();
+  makeRingControls();makeChecks();
+  showToast('设置已应用。点击「开始游戏」生成新题目。');
+}
+function openSettings(){
+  syncSettingsInputs();$('settingsError').textContent='';openModal('settingsModal');
+}
+function openSpecify(){
+  $('idError').textContent='';$('idInput').value='';openModal('idModal');
+}
+function openHelp(){
+  if(!game||!active){$('helpContent').innerHTML='<p class="help-intro">请先开始游戏或输入题目编号，再查看该题目的唯一解步骤。</p>';openModal('helpModal');return;}
+  const list=document.createElement('ol');list.className='solution-list';
+  for(let i=0;i<settings.ringCount;i++){
+    const li=document.createElement('li');
+    const name=document.createElement('span');name.textContent=`内环 ${i+1}`;
+    const diff=mod(game.solution[i]-game.offsets[i]);
+    const instruction=document.createElement('b');
+    if(diff===0)instruction.textContent='已在正确位置';
+    else if(diff<=6)instruction.textContent=`顺时针 ${diff} 格（${diff*30}°）`;
+    else instruction.textContent=`逆时针 ${12-diff} 格（${(12-diff)*30}°）`;
+    li.append(name,instruction);list.append(li);
+  }
+  const intro=document.createElement('p');intro.className='help-intro';
+  intro.textContent='按照下面的最短旋转步骤逐个调整内环。每格为 30°，完成后十二个方向将同时匹配。';
+  const summary=document.createElement('p');summary.className='solution-summary';
+  summary.textContent=`题目编号：${game.id}。本题的解已通过穷举验证，只有这一组旋转位置可以满足全部目标。`;
+  $('helpContent').replaceChildren(intro,list,summary);
+  openModal('helpModal');
+}
+function shareCurrent(){
+  if(!game||!active){showToast('请先开始游戏，再分享当前题目。');return;}
+  const url=new URL(window.location.href);
+  url.search='';
+  url.hash='';
+  url.searchParams.set('id',game.id);
+  url.searchParams.set('rings',String(settings.ringCount));
+  url.searchParams.set('min',String(settings.min));
+  url.searchParams.set('max',String(settings.max));
+  url.searchParams.set('mode',settings.mode);
+  $('shareUrl').value=url.toString();
+  const localFile=location.protocol==='file:';
+  $('shareDescription').textContent=localFile
+    ?'分享链接已包含题目编号与全部设置参数。请先将此 HTML 文件部署到网站，再把网页链接发给其他人。'
+    :'复制下面的链接，对方打开后会自动载入相同编号、相同设置的题目。';
+  $('shareNote').textContent=localFile
+    ?'注意：本地 file:// 地址不能直接让其他人访问；将 HTML 上传到静态网站托管后，链接即可用于分享。'
+    :'链接会自动带入题目编号、转环数量、目标范围和游戏模式。';
+  openModal('shareModal');
+}
+async function copyShare(){
+  const value=$('shareUrl').value;
+  try{
+    if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(value);
+    else{
+      $('shareUrl').focus();$('shareUrl').select();
+      const ok=document.execCommand('copy');
+      if(!ok)throw new Error('copy failed');
+    }
+    showToast('分享链接已复制。');
+  }catch(_){
+    $('shareUrl').focus();$('shareUrl').select();
+    showToast('请手动复制文本框中的分享链接。');
+  }
+}
+
+$('settingsButton').addEventListener('click',openSettings);
+$('shareButton').addEventListener('click',shareCurrent);
+$('helpButton').addEventListener('click',openHelp);
+$('startButton').addEventListener('click',startRandomGame);
+$('specifyButton').addEventListener('click',openSpecify);
+$('newButton').addEventListener('click',startRandomGame);
+$('resetButton').addEventListener('click',resetGame);
+$('settingsCancel').addEventListener('click',()=>closeModal('settingsModal'));
+$('settingsApply').addEventListener('click',applySettings);
+$('modeToggle').addEventListener('click',()=>{
+  draftMode=draftMode==='challenge'?'practice':'challenge';
+  const practice=draftMode==='practice';
+  $('modeToggle').classList.toggle('practice',practice);
+  $('modeToggle').setAttribute('aria-pressed',String(practice));
+  $('challengeLabel').classList.toggle('active',!practice);
+  $('challengeLabel').classList.toggle('challenge',!practice);
+  $('practiceLabel').classList.toggle('active',practice);
+  $('practiceLabel').classList.toggle('practice',practice);
+});
+$('idCancel').addEventListener('click',()=>closeModal('idModal'));
+$('idForm').addEventListener('submit',event=>{
+  event.preventDefault();
+  const id=$('idInput').value.trim().toUpperCase();
+  if(!/^[A-Z0-9]{1,6}$/.test(id)){$('idError').textContent='请输入 1–6 位英文字母或数字。';return;}
+  startPuzzle(id);
+});
+$('helpClose').addEventListener('click',()=>closeModal('helpModal'));
+$('shareClose').addEventListener('click',()=>closeModal('shareModal'));
+$('copyShare').addEventListener('click',copyShare);
+document.querySelectorAll('.modal-layer').forEach(layer=>{
+  layer.addEventListener('pointerdown',event=>{if(event.target===layer)closeModal(layer.id);});
+});
+
+// Build the empty board first: all six rings are visible, but no numbers are shown.
+makeRingControls();makeChecks();buildBoard();setMode(settings.mode);
+
+// A shared URL restores its exact puzzle settings and starts the requested question.
+(function loadSharedPuzzle(){
+  const params=new URLSearchParams(location.search);
+  const id=params.get('id');
+  if(!id)return;
+  const ringCount=Number(params.get('rings')||settings.ringCount);
+  const min=Number(params.get('min')||settings.min);
+  const max=Number(params.get('max')||settings.max);
+  const mode=params.get('mode')==='practice'?'practice':'challenge';
+  if(Number.isInteger(ringCount)&&ringCount>=1&&ringCount<=8&&Number.isInteger(min)&&Number.isInteger(max)&&min>=1&&max<=9999&&max>min){
+    settings={ringCount,min,max,mode};
+    makeRingControls();makeChecks();buildBoard();startPuzzle(id);
+  }else{
+    showToast('分享链接中的游戏参数无效，已使用默认设置。');
+  }
+})();
+</script>
+</body>
+</html>
