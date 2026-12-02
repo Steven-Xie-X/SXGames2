@@ -71,6 +71,13 @@ body{min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 10
  .topbar{padding-block:5px 3px}.hero{padding-block:2px 4px}.hero-btn{padding-block:5px}.meta-strip{margin-top:5px;gap:3px}.meta-item{padding:1px 1px;font-size:10px;line-height:1.15}.meta-item strong{line-height:1.2}
  .layout{gap:6px;padding-top:3px}.panel{padding:8px 10px}.panel-head{margin-bottom:5px}.board-panel .legend{display:none}.board-panel h2{font-size:14px}.side .panel-head{margin-bottom:4px}.section-label{margin-bottom:3px;line-height:1.25}.hand-card,.slot{height:43px}.slot{height:47px}.rule-divider{margin:6px 0}.actions{margin-top:6px}.btn{min-height:34px;padding-block:5px}.practice-position{padding-block:4px;margin-top:5px}
 }
+/* Practice position takes precedence over the trail and endpoint colors. */
+.cell.current{background:#3785e9;border-color:#2469c8;color:#fff;box-shadow:inset 0 0 0 2px #2469c8}
+.cell.current .visit-index{color:#eaf4ff}
+.dot.current{background:#3785e9}
+.legend [hidden]{display:none!important}
+.practice-position{background:#e5f0ff;color:#225ba2}
+.cell .instruction.signed{font-size:clamp(9px,calc(100cqi / var(--board-n) * .25),19px);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -102,7 +109,7 @@ body{min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 10
   <section class="panel board-panel">
     <div class="panel-head"><div><h2>游戏盘面</h2></div><span class="pill" id="boardSizePill">5 × 5</span></div>
     <div id="board" class="board" role="group" aria-label="数字盘面"></div>
-    <div class="legend"><span><i class="dot forward"></i>前进指令</span><span><i class="dot backward"></i>后退指令</span><span><i class="dot path"></i>练习路线</span></div>
+    <div class="legend"><span><i class="dot forward"></i><span id="legendForward">前进指令</span></span><span><i class="dot backward"></i><span id="legendBackward">后退指令</span></span><span id="legendPath"><i class="dot path"></i>练习路线</span><span id="legendCurrent"><i class="dot current"></i>当前位置</span></div>
   </section>
   <div class="side">
     <section class="panel">
@@ -143,7 +150,7 @@ body{min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 10
 
 <dialog id="answerDialog" class="dark-dialog">
   <div class="dialog-head center"><h2>本题答案</h2><button class="close" data-close="answerDialog" aria-label="关闭">×</button></div>
-  <div class="dialog-body"><p><strong>手中指令的正确顺序：</strong></p><ol class="answer-list" id="answerList"></ol><p><strong>完整行走过程（含自动指令）：</strong></p><div class="answer-route" id="answerRoute"></div></div>
+  <div class="dialog-body"><p><strong>手中指令的正确顺序（按原始位置从左到右编号）：</strong></p><ol class="answer-list" id="answerList"></ol><p><strong>完整行走过程（含自动指令）：</strong></p><div class="answer-route" id="answerRoute"></div></div>
   <div class="info-actions"><button class="btn primary" data-close="answerDialog">关闭</button></div>
 </dialog>
 
@@ -159,14 +166,14 @@ body{min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 10
   <div class="dialog-body"><ol>
     <li>盘面为 N × N 格，包含 1 至 N² 的所有编号。蛇形模式下第一行从左到右，第二行从右到左，之后交替；随机模式下所有编号（包括起点和终点）随机分布。两种模式都按编号加减移动，不按相邻格子的物理距离移动。</li>
     <li>从 1 出发，将手中所有指令按顺序排列，每条指令必须且只能使用一次。</li>
-    <li>“前进 x 格”表示编号加 x，“后退 x 格”表示编号减 x。落到带有盘面指令的格子时，必须立即执行该指令；若再次落入有指令的格子，则继续执行，直到落到没有指令的格子。</li>
+    <li>蛇形模式中，“前进 x 格”表示编号加 x，“后退 x 格”表示编号减 x；随机模式中，相应指令显示为 +x 和 -x。落到带有盘面指令的格子时，必须立即执行该指令；若再次落入有指令的格子，则继续执行，直到落到没有指令的格子。</li>
     <li>任何一步离开 1 至 N² 的范围，或自动指令形成循环，均为无效路线。</li>
     <li>必须用完全部手中指令，并最终停在 N² 才算成功。中途到达终点不代表完成。</li>
-    <li>点击“开始游戏”随机出题，或点击“指定编号”输入 1–6 位字母数字。设置中可调整盘面大小、盘面及手中指令数量、步数范围、游戏模式和盘面布局。初始空白指令卡仅用于占位。</li>
-    <li>点击手中指令可放入第一个空位，也可先选择目标空位。点击已放入的指令再点击另一格可交换位置，点击 × 可取回。桌面端支持拖放。点击“清空排序”可重新排列，计时继续。</li>
-    <li>挑战模式不显示当前位置；练习模式按从左到右连续填好的指令实时预览当前位置（遇到空位即停止），但不自动判定。只有全部指令排好并点击“提交答案”才会验证。成功后计时停止并显示结果。</li>
-    <li>每道题只有一种有效的指令内容排列；相同内容的指令交换不算不同解。越界或循环的干扰指令可能出现。</li>
-    <li>相同编号及相同参数可复现同一题目。盘面布局只改变编号的空间排列，不改变编号上的指令。修改布局或出题参数会重新开始当前编号；仅切换挑战/练习模式保留进度。右上角灯泡可查看答案，分享图标可分享包含编号与全部参数的链接。</li>
+    <li>点击“开始游戏”随机出题，首次生成题目后按钮变为“新的开始”，或点击“指定编号”输入 1–6 位字母数字。设置中可调整盘面大小、盘面及手中指令数量、步数范围、游戏模式和盘面布局。初始空白指令卡仅用于占位。</li>
+    <li>点击手中指令可放入第一个空位，也可先选择目标空位。点击已放入的指令再点击另一格可交换位置，点击 × 可取回，后方指令自动左移补位。所有已放入的指令连续排列，空位保留在末尾。桌面端支持拖放。点击“清空排序”可重新排列，计时继续。</li>
+    <li>挑战模式不显示当前位置；练习模式按从左到右已排列的指令实时预览当前位置（蓝色填充，经过的格子以金色标记），但不自动判定。只有全部指令排好并点击“提交答案”才会验证。成功后计时停止并显示结果。</li>
+    <li>每道题只有一种有效的指令内容排列；相同内容的指令交换不算不同解。盘面指令本身不会使编号越界；手中指令若排序不当仍可能导致越界，自动指令也可能形成循环。盘面指令和手中指令分别保持前进、后退数量之差不超过 1。手中有两条及以上指令时，展示顺序一定不是正确答案。</li>
+    <li>相同编号及相同参数可复现同一题目。盘面布局只改变编号的空间排列，不改变编号上的指令。修改布局或出题参数会重新开始当前编号；仅切换挑战/练习模式保留进度。右上角灯泡可查看答案（第几条指原手中指令从左到右的位置），分享图标可分享包含编号与全部参数的链接。</li>
   </ol></div>
   <div class="info-actions"><button class="btn primary" data-close="helpDialog">知道了</button></div>
 </dialog>
@@ -186,7 +193,8 @@ function makeRng(seed){let a=hashSeed(seed);return function(){a|=0;a=a+0x6D2B79F
 function shuffle(a,rng){a=a.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function randInt(rng,n){return Math.floor(rng()*n);}
 function direction(n){return n>0?'前进':'后退';}
-function command(n){return `${direction(n)} ${Math.abs(n)} 格`;}
+function signed(n){return n>0?`+${n}`:String(n);}
+function command(n){return settings.layout==='random'?signed(n):`${direction(n)} ${Math.abs(n)} 格`;}
 function tone(n){return n>0?'forward':'backward';}
 function makeId(){let out='';if(window.crypto&&crypto.getRandomValues){let a=new Uint32Array(6);crypto.getRandomValues(a);for(let v of a)out+=ALPHABET[v%ALPHABET.length];}else{for(let i=0;i<6;i++)out+=ALPHABET[randInt(Math.random,ALPHABET.length)];}return out;}
 function settle(board,p,target){let seen=new Set();while(p>=1&&p<=target&&board[p]){if(seen.has(p))return 0;seen.add(p);p+=board[p];}return p>=1&&p<=target?p:0;}
@@ -219,63 +227,82 @@ function simulate(board,hand,order,target){
   }
   return{ok:order.length===hand.length&&p===target,reason:order.length===hand.length?(p===target?'win':'end'):'partial',steps,visits,autoCount,p};
 }
-function buildSequenceSampler(n,target,min,max){
-  const values=[];for(let x=min;x<=max;x++){values.push({d:x,w:3},{d:-x,w:1});}
-  const memo=new Map();
-  function ways(k,sum){
-    if(k===0)return sum===0?1:0;
-    if(Math.abs(sum)>k*max)return 0;
-    const key=k+','+sum;if(memo.has(key))return memo.get(key);
-    let total=0;for(const v of values)total=Math.min(1e12,total+v.w*ways(k-1,sum-v.d));memo.set(key,total);return total;
-  }
-  if(!ways(n,target))return null;
-  return function(rng){
-    let remaining=target,seq=[];
-    for(let i=0;i<n;i++){
-      const opts=[];let total=0;
-      for(const v of values){const weight=v.w*ways(n-i-1,remaining-v.d);if(weight>0){opts.push({d:v.d,w:weight});total+=weight;}}
-      if(!opts.length)return null;let pick=rng()*total,chosen=opts[opts.length-1].d;
-      for(const o of opts){pick-=o.w;if(pick<=0){chosen=o.d;break;}}
-      seq.push(chosen);remaining-=chosen;
-    }
-    return remaining===0?seq:null;
-  };
-}
+// Generate only balanced, in-bounds board commands, and a genuinely shuffled hand.
 function generatePuzzle(cfg,id,limit=8000){
   const n=cfg.boardSize,target=n*n,net=target-1,h=cfg.handCount,c=cfg.cellCount,min=cfg.minStep,max=cfg.maxStep;
-  if(c>target-h-1||h+c>target-1||(h+c)*max<net)return null;
-  const rng=makeRng(`${id}|${n}|${c}|${h}|${min}|${max}`);
-  const required=Math.max(1,Math.ceil(net/max)-h);
-  if(required>c)return null;
-  const minAuto=c===1?1:Math.max(2,required);
-  const maxAuto=Math.min(c,Math.max(h,minAuto+3),target-1-h);
-  if(minAuto>maxAuto)return null;
-  const autoOptions=shuffle(Array.from({length:maxAuto-minAuto+1},(_,i)=>i+minAuto),rng);
-  const samplers=new Map();
-  const signed=[];for(let x=min;x<=max;x++)signed.push(x,-x);
-  for(let attempt=0;attempt<limit;attempt++){
-    const autoCount=autoOptions[attempt%autoOptions.length],moveCount=h+autoCount;
-    if(moveCount>target-1||moveCount*max<net)continue;
-    if(!samplers.has(moveCount))samplers.set(moveCount,buildSequenceSampler(moveCount,net,min,max));
-    const sampler=samplers.get(moveCount);if(!sampler)continue;
-    const seq=sampler(rng);if(!seq)continue;
-    const positions=[1];let p=1,valid=true;
-    for(const d of seq){p+=d;if(p<1||p>target||positions.includes(p)){valid=false;break;}positions.push(p);}
-    if(!valid||p!==target||positions.slice(1,-1).includes(target))continue;
-    const types=shuffle([...Array(h-1).fill('hand'),...Array(autoCount).fill('auto')],rng);types.unshift('hand');
-    const board=Array(target+1).fill(0),hand=[];p=1;
-    for(let i=0;i<seq.length;i++){
-      if(types[i]==='hand')hand.push(seq[i]);
-      else{if(board[p]){valid=false;break;}board[p]=seq[i];}
-      p+=seq[i];
+  if(c>target-h-1||h+c>target-1)return null;
+  const rng=makeRng(`${id}|${n}|${c}|${h}|${min}|${max}|balanced-v1`);
+  const balances=k=>[...new Set([Math.floor(k/2),Math.ceil(k/2)])];
+  const options=[];
+  for(const hp of balances(h))for(const cp of balances(c)){
+    if(hp===0)continue; // The first move must advance from 1.
+    for(let ap=0;ap<=cp;ap++)for(let an=0;an<=c-cp;an++){
+      const a=ap+an,P=hp+ap,M=h-hp+an;
+      if(!a||h+a>target-1)continue;
+      const lo=Math.max(P*min,net+M*min),hi=Math.min(P*max,net+M*max);
+      if(lo<=hi)options.push({hp,cp,ap,an,a,P,M,lo,hi});
     }
-    if(!valid||hand.length!==h)continue;
-    const pathSet=new Set(positions),decoys=c-autoCount;
-    const free=shuffle(Array.from({length:Math.max(0,target-2)},(_,i)=>i+2).filter(q=>!pathSet.has(q)),rng);
-    if(free.length<decoys)continue;
-    for(let i=0;i<decoys;i++)board[free[i]]=signed[randInt(rng,signed.length)];
+  }
+  if(!options.length)return null;
+  // Sample magnitudes with an exact sum, without rejection for impossible sums.
+  function magnitudes(k,sum){
+    const out=[];
+    while(k){const lo=Math.max(min,sum-(k-1)*max),hi=Math.min(max,sum-(k-1)*min);
+      if(lo>hi)return null;
+      const d=lo+randInt(rng,hi-lo+1);out.push(d);sum-=d;k--;
+    }
+    return sum===0?out:null;
+  }
+  for(let attempt=0;attempt<limit;attempt++){
+    const o=options[randInt(rng,options.length)];
+    const total=o.lo+randInt(rng,o.hi-o.lo+1);
+    const plus=magnitudes(o.P,total),minus=magnitudes(o.M,total-net);
+    if(!plus||!minus)continue;
+    const remaining=shuffle([...plus,...minus.map(x=>-x)],rng),seq=[],positions=[1],visited=new Set(positions);
+    let p=1,valid=true;
+    while(remaining.length){
+      const possible=[];
+      for(let i=0;i<remaining.length;i++){
+        const q=p+remaining[i];
+        if(q>=1&&q<=target&&!visited.has(q)&&(remaining.length===1||q!==target))possible.push(i);
+      }
+      if(!possible.length){valid=false;break;}
+      const i=possible[randInt(rng,possible.length)],d=remaining.splice(i,1)[0];
+      seq.push(d);p+=d;positions.push(p);visited.add(p);
+    }
+    if(!valid||p!==target)continue;
+    // Assign hand/automatic moves, preserving the required sign count in each group.
+    const positiveTypes=shuffle([...Array(o.hp-1).fill('hand'),...Array(o.ap).fill('auto')],rng);
+    const negativeTypes=shuffle([...Array(h-o.hp).fill('hand'),...Array(o.an).fill('auto')],rng);
+    const board=Array(target+1).fill(0),answerHand=[];
+    for(let i=0;i<seq.length;i++){
+      const kind=i===0?'hand':seq[i]>0?positiveTypes.pop():negativeTypes.pop();
+      if(kind==='hand')answerHand.push(seq[i]);else board[positions[i]]=seq[i];
+    }
+    // Fill decoys only with moves whose destination remains inside the board.
+    let needP=o.cp-o.ap,needM=c-o.cp-o.an;
+    const free=shuffle(Array.from({length:target-2},(_,i)=>i+2).filter(q=>!visited.has(q)),rng);
+    const eligibleP=q=>q+min<=target,eligibleM=q=>q-min>=1;
+    if(free.filter(eligibleP).length<needP||free.filter(eligibleM).length<needM||free.filter(q=>eligibleP(q)||eligibleM(q)).length<needP+needM)continue;
+    const positives=free.filter(q=>eligibleP(q)&&!eligibleM(q));
+    positives.push(...free.filter(q=>eligibleP(q)&&eligibleM(q)));
+    const chosenP=new Set(positives.slice(0,needP));
+    const chosenM=free.filter(q=>!chosenP.has(q)&&eligibleM(q)).slice(0,needM);
+    if(chosenP.size!==needP||chosenM.length!==needM)continue;
+    for(const q of chosenP)board[q]=min+randInt(rng,Math.min(max,target-q)-min+1);
+    for(const q of chosenM)board[q]=-(min+randInt(rng,Math.min(max,q-1)-min+1));
+    // Shuffle the displayed cards before solving, so the stored answer indexes the display.
+    let hand=shuffle(answerHand,rng);
+    if(h>1&&hand.every((v,i)=>v===answerHand[i])){
+      const pairs=[];for(let i=0;i<h;i++)for(let j=i+1;j<h;j++)if(hand[i]!==hand[j])pairs.push([i,j]);
+      if(!pairs.length)continue;
+      const [i,j]=pairs[randInt(rng,pairs.length)];[hand[i],hand[j]]=[hand[j],hand[i]];
+    }
     const solved=solve(board,hand,target);
-    if(solved.count===1){const check=simulate(board,hand,solved.order,target);if(check.ok)return{board,hand,solution:solved.order,autoCount,attempt:attempt+1};}
+    if(solved.count!==1)continue;
+    const check=simulate(board,hand,solved.order,target);
+    if(!check.ok||h>1&&simulate(board,hand,hand.map((_,i)=>i),target).ok)continue;
+    return{board,hand,solution:solved.order,autoCount:check.autoCount,attempt:attempt+1};
   }
   return null;
 }
@@ -297,7 +324,7 @@ function stopTimer(){if(timerStartedAt!==null)elapsedMs=Date.now()-timerStartedA
 function updateTimer(){$('metaTime').textContent=formatTime(currentElapsed());}
 setInterval(updateTimer,250);
 function showToast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600);}
-function setBusy(v){busy=v;$('startBtn').disabled=v;$('specifyBtn').disabled=v;$('settingsBtn').disabled=v;$('helpBtn').disabled=v;$('applySettingsBtn').disabled=v;$('confirmIdBtn').disabled=v;$('shareBtn').disabled=v||!puzzle;$('answerBtn').disabled=v||!puzzle;$('startBtn').textContent=v?'正在生成…':'开始游戏';if(puzzle)renderCards();}
+function setBusy(v){busy=v;$('startBtn').disabled=v;$('specifyBtn').disabled=v;$('settingsBtn').disabled=v;$('helpBtn').disabled=v;$('applySettingsBtn').disabled=v;$('confirmIdBtn').disabled=v;$('shareBtn').disabled=v||!puzzle;$('answerBtn').disabled=v||!puzzle;$('startBtn').textContent=v?'正在生成…':puzzle?'新的开始':'开始游戏';if(puzzle)renderCards();}
 function initBoard(){
   document.documentElement.style.setProperty('--board-n',settings.boardSize);document.documentElement.style.setProperty('--hand-n',settings.handCount);
   $('board').replaceChildren();cells.clear();const n=settings.boardSize; $('board').style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))`;
@@ -317,18 +344,18 @@ function renderBoard(){
   for(let p=1;p<=target;p++){
     const el=cells.get(p);if(!el)continue;const d=puzzle?.board[p]||0;
     el.className='cell'+(d?' '+tone(d):p===1?' start':p===target?' finish':'');
-    el.querySelector('.instruction').textContent=d?`${direction(d)}${Math.abs(d)}格`:'';el.querySelector('.instruction').hidden=!d;
+    const instruction=el.querySelector('.instruction');instruction.textContent=d?(settings.layout==='random'?signed(d):`${direction(d)}${Math.abs(d)}格`):'';instruction.classList.toggle('signed',settings.layout==='random');instruction.hidden=!d;
     el.querySelector('.endpoint').textContent=p===1?'起点':p===target?'终点':'';el.querySelector('.endpoint').hidden=p!==1&&p!==target;
     el.querySelector('.visit-index').textContent='';el.setAttribute('aria-label',`${p}号格${d?'，'+command(d):p===1?'，起点':p===target?'，终点':''}`);
   }
   if(path){const counts=new Map();path.visits.forEach((p,i)=>{if(cells.has(p)){if(!counts.has(p))counts.set(p,[]);counts.get(p).push(i);}});for(const [p,idx] of counts){const el=cells.get(p);el.classList.add('visited');el.querySelector('.visit-index').textContent=idx.filter(x=>x>0).join('·');}if(cells.has(path.p))cells.get(path.p).classList.add('current');}
 }
-function cardHTML(n){return`<span class="card-word">${direction(n)}</span><span class="card-num">${Math.abs(n)}<small> 格</small></span>`;}
+function cardHTML(n){return settings.layout==='random'?`<span class="card-num">${signed(n)}</span>`:`<span class="card-word">${direction(n)}</span><span class="card-num">${Math.abs(n)}<small> 格</small></span>`;}
 function renderCards(){
   const hand=$('hand'),holder=$('slots');hand.replaceChildren();holder.replaceChildren();
   if(!puzzle){for(let i=0;i<settings.handCount;i++){const card=document.createElement('div');card.className='hand-card blank';card.setAttribute('aria-label',`空白手中指令 ${i+1}`);hand.append(card);const slot=document.createElement('div');slot.className='slot blank';slot.setAttribute('aria-label',`空白执行位置 ${i+1}`);slot.innerHTML=`<span class="slot-index">${i+1}</span><span class="placeholder">+</span>`;holder.append(slot);}$('progress').textContent=`0 / ${settings.handCount}`;$('submitBtn').disabled=true;$('resetBtn').disabled=true;return;}
   for(let i=0;i<puzzle.hand.length;i++){
-    const n=puzzle.hand[i],used=slots.includes(i),b=document.createElement('button');b.className=`hand-card ${tone(n)}${used?' used':''}`;b.type='button';b.disabled=used||busy||finished;b.draggable=!used&&!busy&&!finished;b.setAttribute('aria-label',`${command(n)}${used?'，已使用':''}`);b.innerHTML=cardHTML(n);b.addEventListener('click',()=>addCard(i));b.addEventListener('dragstart',e=>startDrag(e,{kind:'hand',index:i}));b.addEventListener('dragend',endDrag);hand.append(b);
+    const n=puzzle.hand[i],used=slots.includes(i),b=document.createElement('button');b.className=`hand-card ${tone(n)}${used?' used':''}`;b.type='button';b.disabled=used||busy||finished;b.draggable=!used&&!busy&&!finished;b.setAttribute('aria-label',`第 ${i+1} 条：${command(n)}${used?'，已使用':''}`);b.innerHTML=cardHTML(n);b.addEventListener('click',()=>addCard(i));b.addEventListener('dragstart',e=>startDrag(e,{kind:'hand',index:i}));b.addEventListener('dragend',endDrag);hand.append(b);
   }
   for(let i=0;i<puzzle.hand.length;i++){
     const id=slots[i],filled=id!==null,el=document.createElement('div');el.className='slot'+(filled?' filled '+tone(puzzle.hand[id]):'')+(selected===i?' selected':'');el.tabIndex=finished?-1:0;el.setAttribute('role','button');el.setAttribute('aria-label',`顺序${i+1}，${filled?command(puzzle.hand[id]):'空位'}`);el.setAttribute('aria-pressed',String(selected===i));el.draggable=filled&&!busy&&!finished;
@@ -344,8 +371,8 @@ function renderCards(){
 }
 function startDrag(e,data){dragData=data;e.dataTransfer.setData('text/plain',String(data.index));e.dataTransfer.effectAllowed='move';}
 function endDrag(){dragData=null;document.querySelectorAll('.drag-over').forEach(el=>el.classList.remove('drag-over'));}
-function changed(){selected=null;result=null;renderCards();renderBoard();renderStatus();}
-function addCard(id,target){if(busy||finished||!puzzle||slots.includes(id))return;const free=slots.indexOf(null);if(target===undefined)target=selected!==null&&slots[selected]===null?selected:free;if(target<0)return;if(slots[target]!==null){if(free<0)return;slots[free]=slots[target];}slots[target]=id;changed();}
+function changed(){const filled=slots.filter(id=>id!==null);slots=[...filled,...Array(slots.length-filled.length).fill(null)];selected=null;result=null;renderCards();renderBoard();renderStatus();}
+function addCard(id,target){if(busy||finished||!puzzle||slots.includes(id))return;const filled=slots.filter(x=>x!==null);if(filled.length>=slots.length)return;if(target===undefined)target=selected!==null&&slots[selected]===null?selected:filled.length;target=Math.max(0,Math.min(target,filled.length));filled.splice(target,0,id);slots=[...filled,...Array(slots.length-filled.length).fill(null)];changed();}
 function removeCard(i){if(busy||finished)return;slots[i]=null;changed();}
 function swap(i,j){if(busy||finished)return;if(i===j){selected=null;renderCards();return;}[slots[i],slots[j]]=[slots[j],slots[i]];changed();}
 function clickSlot(i){if(busy||finished)return;if(selected===i){selected=null;renderCards();return;}if(selected!==null&&slots[selected]!==null){swap(selected,i);return;}selected=i;renderCards();}
@@ -366,7 +393,8 @@ function renderStatus(){
 }
 function updateMeta(){
   $('metaId').textContent=puzzle?puzzleId:'—';$('metaBoard').textContent=`${settings.boardSize} × ${settings.boardSize}`;$('metaCells').textContent=settings.cellCount;$('metaHand').textContent=settings.handCount;$('metaRange').textContent=`${settings.minStep}–${settings.maxStep}`;$('metaMode').textContent=settings.mode==='practice'?'练习模式':'挑战模式';$('metaLayout').textContent=settings.layout==='random'?'随机模式':'蛇形模式';
-  $('shareBtn').disabled=!puzzle||busy;$('answerBtn').disabled=!puzzle||busy;
+  $('shareBtn').disabled=!puzzle||busy;$('answerBtn').disabled=!puzzle||busy;$('startBtn').textContent=busy?'正在生成…':puzzle?'新的开始':'开始游戏';
+  $('legendForward').textContent=settings.layout==='random'?'+ 指令':'前进指令';$('legendBackward').textContent=settings.layout==='random'?'- 指令':'后退指令';$('legendPath').hidden=settings.mode!=='practice';$('legendCurrent').hidden=settings.mode!=='practice';
 }
 function renderAll(){initBoard();renderBoard();renderCards();renderStatus();updateMeta();updateTimer();scheduleBoardFit();}
 function startPuzzle(id,cfg=settings,opts={}){
@@ -374,7 +402,7 @@ function startPuzzle(id,cfg=settings,opts={}){
   setBusy(true);if(opts.fromSettings)$('settingsError').textContent='';
   setTimeout(()=>{
     const next=generatePuzzle(cfg,id,opts.limit||8000);setBusy(false);
-    if(!next){const msg='当前参数组合暂时无法生成题目。请尝试增加盘面指令数量、提高最大步数，或调整盘面大小。';if(opts.fromSettings)$('settingsError').textContent=msg;else showToast(msg);return;}
+    if(!next){const msg='当前参数组合暂时无法生成满足数量均衡及唯一解的题目。请尝试增加盘面指令数量、提高最大步数、降低最小步数，或缩小盘面。';if(opts.fromSettings)$('settingsError').textContent=msg;else showToast(msg);return;}
     settings={...cfg};puzzle=next;puzzleId=id;slots=Array(cfg.handCount).fill(null);selected=null;result=null;dragData=null;beginTimer();renderAll();
     if(opts.closeSettings)$('settingsDialog').close();if(opts.closeSpecify)$('specifyDialog').close();
   },30);
@@ -394,7 +422,7 @@ function applySettings(){
 }
 function showSpecify(){ $('idInput').value='';$('idError').textContent='';$('specifyDialog').showModal();setTimeout(()=>$('idInput').focus(),50); }
 function confirmId(){const id=$('idInput').value.trim().toUpperCase();if(!/^[A-Z0-9]{1,6}$/.test(id)){$('idError').textContent='请输入 1–6 位英文字母或数字。';return;}startPuzzle(id,settings,{closeSpecify:true});}
-function showAnswer(){if(!puzzle)return;const sim=simulate(puzzle.board,puzzle.hand,puzzle.solution,settings.boardSize**2);$('answerList').replaceChildren();puzzle.solution.forEach((index,i)=>{const li=document.createElement('li');li.textContent=`第 ${i+1} 条：${command(puzzle.hand[index])}`;$('answerList').append(li);});
+function showAnswer(){if(!puzzle)return;const sim=simulate(puzzle.board,puzzle.hand,puzzle.solution,settings.boardSize**2);$('answerList').replaceChildren();puzzle.solution.forEach(index=>{const li=document.createElement('li');li.textContent=`第 ${index+1} 条：${command(puzzle.hand[index])}`;$('answerList').append(li);});
   const route=sim.steps.map((step,i)=>`${i+1}. ${step.from} → ${step.to}（${command(step.delta)}${step.kind==='auto'?'，自动':''}）`).join('；');$('answerRoute').textContent=`起点 1；${route}；最终停在 ${sim.p}。`;$('answerDialog').showModal();
 }
 function settingsSummary(){return[
