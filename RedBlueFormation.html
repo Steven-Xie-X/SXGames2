@@ -319,6 +319,106 @@
       body.top-panel-collapsed .top-panel-toggle{min-height:28px}
     }
 
+
+    /* V7：全屏入口、固定盘面缩略开关、操作按钮并入标题行 */
+    .fullscreen-icon{width:21px;height:21px;display:block}
+    .board-heading-row,.operation-heading{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0
+    }
+    .board-heading-row h2,.operation-heading h2{min-width:0;white-space:nowrap}
+    .mini-toggle{
+      flex:0 0 auto;min-height:27px;padding:3px 10px;
+      border:1px solid #526b85;border-radius:8px;
+      background:#1b2d43;color:#a9bfd3;
+      font-size:.76rem;font-weight:800;cursor:pointer;
+      transition:background .15s,border-color .15s,color .15s
+    }
+    .mini-toggle.active{
+      color:#d8fff0;background:#245748;border-color:#54c99a;
+      box-shadow:inset 0 0 0 1px #54c99a33
+    }
+    .stage .fixed-card .board-wrap{transition:width .18s ease}
+    .stage .fixed-card.is-thumbnail .board-wrap{
+      width:min(78%,290px)!important;max-width:290px
+    }
+    .operation-heading .controls{
+      display:flex;align-items:center;justify-content:flex-end;
+      flex:0 0 auto;gap:6px;margin:0
+    }
+    .operation-heading .control{
+      min-height:34px;padding:5px 8px;font-size:.76rem;
+      line-height:1;white-space:nowrap;border-radius:9px
+    }
+    .operation-heading .rotate-control{padding-right:17px}
+    .operation-heading .rotation-badge{
+      width:20px;height:20px;top:-7px;right:-6px;font-size:.67rem
+    }
+    .operation-card>.board-wrap{margin-top:8px}
+    @media(max-width:620px){
+      .left-actions{gap:4px}
+      .fullscreen-icon{width:19px;height:19px}
+      .icon-btn{width:36px;height:36px;flex-basis:36px}
+      .board-heading-row,.operation-heading{gap:5px}
+      .board-heading-row h2,.operation-heading h2{font-size:.78rem;gap:4px}
+      .mini-toggle{min-height:24px;padding:2px 8px;font-size:.68rem;border-radius:7px}
+      .stage .fixed-card.is-thumbnail .board-wrap{
+        width:min(72%,270px)!important;max-width:270px
+      }
+      .operation-heading .controls{gap:4px}
+      .operation-heading .control{
+        min-height:30px;padding:4px 6px;font-size:.68rem;border-radius:8px
+      }
+      .operation-heading .rotate-control{padding-right:12px}
+      .operation-heading .rotation-badge{
+        width:18px;height:18px;top:-7px;right:-5px;font-size:.62rem
+      }
+      .operation-heading .control-long-label{display:none}
+      .operation-card>.board-wrap{margin-top:7px}
+    }
+    @media(max-width:370px){
+      .icon-btn{width:33px;height:33px;flex-basis:33px}
+      .left-actions{gap:3px}
+      .header-actions{gap:4px}
+      .title-group h1{font-size:1.3rem}
+      .operation-heading h2{font-size:.72rem}
+      .operation-heading .control{font-size:.62rem;padding-left:4px;padding-right:4px}
+      .operation-heading .rotate-control{padding-right:10px}
+      .mini-toggle{padding-left:6px;padding-right:6px}
+    }
+
+
+    /* V8：桌面端双盘严格对齐；移动端固定盘面进一步缩略 */
+    @media(min-width:621px){
+      .stage{align-items:stretch}
+      .stage>.card:not(.preview){display:flex;flex-direction:column}
+      .stage .board-heading-row,
+      .stage .operation-heading{
+        min-height:36px;box-sizing:border-box;align-items:center
+      }
+      .stage>.card:not(.preview)>.board-wrap{
+        width:100%;max-width:none;margin:8px auto 0;align-self:stretch
+      }
+      .stage .fixed-card.is-thumbnail .board-wrap{
+        width:100%!important;max-width:none
+      }
+      .stage .operation-card>.board-wrap{width:100%;max-width:none}
+    }
+    @media(max-width:620px){
+      .stage{
+        flex:0 0 auto;
+        align-content:start;
+      }
+      .stage>.card:not(.preview){align-self:start}
+      .stage .fixed-card.is-thumbnail .board-wrap{
+        width:min(46%,164px)!important;max-width:164px;margin:5px auto 0
+      }
+      .stage .operation-card>.board-wrap{
+        width:100%;max-width:none;margin:7px auto 0
+      }
+      .stage .board-heading-row,
+      .stage .operation-heading{min-height:30px}
+    }
+
   </style>
 </head>
 <body>
@@ -328,6 +428,11 @@
     <div class="left-actions">
       <button class="icon-btn" id="settingsButton" type="button" title="游戏设置" aria-label="游戏设置">⚙</button>
       <button class="icon-btn" id="helpButton" type="button" title="游戏规则与操作说明" aria-label="游戏规则与操作说明">?</button>
+      <button class="icon-btn fullscreen-btn" id="fullscreenButton" type="button" title="进入全屏" aria-label="进入全屏" aria-pressed="false">
+        <svg class="fullscreen-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/>
+        </svg>
+      </button>
     </div>
     <div class="title-group"><h1>赤蓝拼阵</h1></div>
     <div class="header-actions">
@@ -357,20 +462,26 @@
   </div>
 
 <section class="stage" id="stage" aria-label="游戏盘面">
-    <article class="card">
-      <h2><span class="badge">A</span> 固定盘面</h2>
+    <article class="card fixed-card is-thumbnail" id="fixedCard">
+      <div class="board-heading-row">
+        <h2><span class="badge">A</span> 固定盘面</h2>
+        <button id="fixedThumbToggle" class="mini-toggle active" type="button"
+          aria-pressed="true" title="固定盘面缩略显示">缩略</button>
+      </div>
       <div class="board-wrap"><div id="fixedBoard" class="board" role="img" aria-label="固定盘面"></div></div>
     </article>
 
-    <article class="card">
-      <h2><span class="badge">B</span> 操作盘面 <span id="boardTitle"></span></h2>
-      <div class="board-wrap"><div id="operationBoard" class="board" role="img" aria-label="当前操作盘面"></div></div>
-      <div class="controls">
-        <button id="rotateButton" class="control rotate-control" type="button" disabled>
-          ⟳ 顺时针旋转 90°<span id="rotationBadge" class="rotation-badge">0</span>
-        </button>
-        <button id="mirrorButton" class="control mirror" type="button" aria-pressed="false" disabled>⇄ 左右镜像</button>
+    <article class="card operation-card">
+      <div class="operation-heading">
+        <h2><span class="badge">B</span> 操作盘面 <span id="boardTitle"></span></h2>
+        <div class="controls">
+          <button id="rotateButton" class="control rotate-control" type="button" title="顺时针旋转 90°" aria-label="顺时针旋转 90°" disabled>
+            ⟳ <span class="control-long-label">顺时针旋转 </span>90°<span id="rotationBadge" class="rotation-badge">0</span>
+          </button>
+          <button id="mirrorButton" class="control mirror" type="button" title="左右镜像" aria-label="左右镜像" aria-pressed="false" disabled>⇄ 镜像</button>
+        </div>
       </div>
+      <div class="board-wrap"><div id="operationBoard" class="board" role="img" aria-label="当前操作盘面"></div></div>
       <button id="checkButton" class="check" type="button" disabled>验证这一块</button>
       <div id="status" class="status" role="status" aria-live="polite" hidden></div>
     </article>
@@ -400,7 +511,7 @@
   'use strict';
 
   const $ = id => document.getElementById(id);
-  const DEFAULTS = {size:6, redSpec:'8', count:6, mode:'challenge'};
+  const DEFAULTS = {size:6, redSpec:'0.25', count:6, mode:'challenge'};
   const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let settings = {...DEFAULTS};
   let game = null;
@@ -620,31 +731,35 @@
     const maxBlue=n*n-redCount;
     if(maxBlue<2 || redCount>maxBlue*4) return null;
 
-    // 先生成一个整体连通的“红蓝占用区域”，再把其中的红格作为隔断，
-    // 从而让蓝格本身明确形成至少两个互不相连的部分。
     const blueTarget=Math.min(maxBlue,Math.max(10,Math.round(n*2.5),Math.ceil(redCount*1.35)));
     const occupiedTarget=Math.min(n*n,blueTarget+redCount);
 
-    for(let attempt=0;attempt<180;attempt++){
+    for(let attempt=0;attempt<60;attempt++){
       const occupied=growShape(n,occupiedTarget,rng);
       if(!occupied) continue;
 
-      // 同一个占用区域内尝试不同红格组合；红蓝并集天然保持连通。
-      for(let pick=0;pick<1800;pick++){
-        const chosen=shuffle([...occupied],rng).slice(0,redCount);
-        const red=new Set(chosen);
-        const blue=new Set([...occupied].filter(i=>!red.has(i)));
+      // 棋盘双色分组中的同色格彼此不相邻。
+      // 从同一组挑选红格，确保每个红格至少邻接一个蓝格。
+      const parityPools=[[],[]];
+      for(const i of occupied){
+        const [x,y]=xy(i,n);
+        parityPools[(x+y)&1].push(i);
+      }
+      const pools=shuffle(parityPools.filter(pool=>pool.length>=redCount),rng);
+      for(const pool of pools){
+        for(let pick=0;pick<120;pick++){
+          const red=new Set(shuffle(pool,rng).slice(0,redCount));
+          const blue=new Set([...occupied].filter(i=>!red.has(i)));
 
-        if(blue.size<2 || componentCount(blue,n)<2) continue;
-        if(!allRedServed(blue,red,n)) continue;
-        if(!combinedConnected(blue,red,n)) continue;
+          if(componentCount(blue,n)<2) continue;
+          const orientations=uniqueOrientations(blue,n);
+          if(orientations.length!==8) continue;
+          const solutions=orientations.filter(o=>valid(o.shape,red,n));
+          if(solutions.length!==1) continue;
 
-        const orientations=uniqueOrientations(blue,n);
-        if(orientations.length!==8) continue;
-        const solutions=orientations.filter(o=>valid(o.shape,red,n));
-        if(solutions.length!==1) continue;
-
-        return {shape:blue,red,occupied};
+          // blue 与 red 的并集就是 growShape 生成的连通 occupied 区域。
+          return {shape:blue,red,occupied};
+        }
       }
     }
     return null;
@@ -704,13 +819,42 @@
 
   function parseRedSpec(value,n){
     const text=String(value).trim();
-    const m=/^(\d+)\s*(?:[-~—]\s*(\d+))?$/.exec(text);
-    if(!m) throw new Error('红格数量请输入单个数字或范围，例如 8 或 6-10。');
-    const min=Number(m[1]),max=m[2]?Number(m[2]):min;
+    const m=/^(\d+(?:\.\d+)?)(?:\s*[-~—]\s*(\d+(?:\.\d+)?))?$/.exec(text);
+    if(!m) throw new Error('红格数量请输入整数、小数比例或范围，例如 8、0.25、8-10 或 0.2-0.3。');
+
+    const firstText=m[1],secondText=m[2]||m[1];
+    const first=Number(firstText),second=Number(secondText);
+    const hasDecimal=firstText.includes('.')||secondText.includes('.');
+    const hasMixed=m[2] && firstText.includes('.')!==secondText.includes('.');
+    if(hasMixed) throw new Error('范围两端请使用相同格式：整数范围（8-10）或小数比例范围（0.2-0.3）。');
+
+    if(hasDecimal){
+      if(!(first>0&&first<1&&second>0&&second<1&&first<=second)){
+        throw new Error('小数比例必须大于 0 且小于 1，例如 0.25 表示 25%。');
+      }
+      const min=Math.round(first*n*n),max=Math.round(second*n*n);
+      if(min<1||max>=n*n||min>max){
+        throw new Error(`按 ${n} × ${n} 盘面换算后，红格数量必须在 1 至 ${n*n-1} 之间。`);
+      }
+      const fmt=v=>String(Number(v.toFixed(6)));
+      const canonical=first===second?fmt(first):`${fmt(first)}-${fmt(second)}`;
+      return {min,max,canonical,isRatio:true,ratioMin:first,ratioMax:second};
+    }
+
+    const min=first,max=second;
     if(!Number.isSafeInteger(min)||!Number.isSafeInteger(max)||min<1||max<min||max>=n*n){
       throw new Error(`红格数量范围应为 1 至 ${n*n-1}，且范围下限不能大于上限。`);
     }
-    return {min,max,canonical:min===max?String(min):`${min}-${max}`};
+    return {min,max,canonical:min===max?String(min):`${min}-${max}`,isRatio:false};
+  }
+
+  function redSpecLabel(spec,n){
+    const parsed=parseRedSpec(spec,n);
+    if(!parsed.isRatio) return parsed.canonical;
+    const percent=v=>`${Number((v*100).toFixed(4))}%`;
+    return parsed.ratioMin===parsed.ratioMax
+      ?`${parsed.canonical} (${percent(parsed.ratioMin)})`
+      :`${parsed.canonical} (${percent(parsed.ratioMin)}–${percent(parsed.ratioMax)})`;
   }
 
   function generatePuzzle(id,config){
@@ -834,7 +978,7 @@
       $('metaBar').innerHTML=`
         <div class="meta-item"><span>题目编号</span><strong>—</strong></div>
         <div class="meta-item"><span>盘面大小</span><strong>${settings.size} × ${settings.size}</strong></div>
-        <div class="meta-item"><span>红格数量</span><strong>${settings.redSpec}</strong></div>
+        <div class="meta-item"><span>红格数量</span><strong>${escapeHtml(redSpecLabel(settings.redSpec,settings.size))}</strong></div>
         <div class="meta-item"><span>作答时间</span><strong>00:00:00</strong></div>
         <div class="meta-item"><span>题目数量</span><strong>${settings.count}</strong></div>
         <div class="meta-item"><span>游戏模式</span><strong>${modeName}</strong></div>`;
@@ -957,6 +1101,7 @@
         </ul>
         <h3>五、编号与答案</h3>
         <p>题目编号由 1 至 6 位字母或数字组成。在相同盘面大小、红格数量设置和操作盘面数量下，输入相同编号会生成同一道题目。右上角灯泡可查看当前盘面的解题步骤，分享图标可复制题目链接。</p>
+        <p>设置中盘面大小可选 5–20。红格数量输入整数表示具体格数；输入 0–1 之间的小数表示占盘面总格数的比例，例如 0.25 表示 25%，6 × 6 时会生成 9 个红格。支持整数范围（8-10）和比例范围（0.2-0.3）。</p>
         <p class="help-tip">每块操作盘面都经过唯一解筛选：符合全部规则的最终蓝色布局只有一种。</p>
       </div>
     `,`<button class="modal-btn primary" id="helpClose" type="button">我知道了</button>`);
@@ -968,15 +1113,15 @@
     openModal('⚙ 游戏设置',`
       <div class="settings-grid">
         <div class="setting-row">
-          <label for="modalSize">盘面大小（5-200）</label>
-          <input id="modalSize" type="number" min="5" max="200" value="${settings.size}">
+          <label for="modalSize">盘面大小（5-20）</label>
+          <input id="modalSize" type="number" min="5" max="20" step="1" value="${settings.size}">
         </div>
         <div class="setting-row">
           <div>
             <label for="modalRed">红格数量</label>
-            <p class="setting-help">可输入数量或范围，例如 8 或 6-10</p>
+            <p class="setting-help">整数表示格数；0–1 小数表示比例（0.25 = 25%）。支持 8-10 或 0.2-0.3，比例按总格数四舍五入。</p>
           </div>
-          <input id="modalRed" type="text" inputmode="numeric" value="${escapeHtml(settings.redSpec)}">
+          <input id="modalRed" type="text" inputmode="decimal" value="${escapeHtml(settings.redSpec)}">
         </div>
         <div class="setting-row">
           <label for="modalCount">操作盘面数量</label>
@@ -1007,7 +1152,7 @@
     try{
       const size=Number($('modalSize').value);
       const count=Number($('modalCount').value);
-      if(!Number.isInteger(size)||size<5||size>200) throw new Error('盘面大小必须是 5 至 200 的整数。');
+      if(!Number.isInteger(size)||size<5||size>20) throw new Error('盘面大小必须是 5 至 20 的整数。');
       if(!Number.isInteger(count)||count<1||count>20) throw new Error('操作盘面数量必须是 1 至 20 的整数。');
       const red=parseRedSpec($('modalRed').value,size);
       const next={size,redSpec:red.canonical,count,mode:draftMode};
@@ -1217,7 +1362,7 @@
       const count=Number(params.get('count')||DEFAULTS.count);
       const redSpec=params.get('red')||DEFAULTS.redSpec;
       const mode=params.get('mode')==='practice'?'practice':'challenge';
-      if(!Number.isInteger(size)||size<5||size>200||!Number.isInteger(count)||count<1||count>20) return;
+      if(!Number.isInteger(size)||size<5||size>20||!Number.isInteger(count)||count<1||count>20) return;
       parseRedSpec(redSpec,size);
       settings={size,redSpec:parseRedSpec(redSpec,size).canonical,count,mode};
       startGameWithId(id,false);
@@ -1235,6 +1380,43 @@
     button.setAttribute('aria-expanded',String(!collapsed));
     button.setAttribute('aria-label',collapsed?'展开上方区域':'收起上方区域');
   });
+  function syncFullscreenButton(){
+    const button=$('fullscreenButton');
+    const active=!!(document.fullscreenElement||document.webkitFullscreenElement);
+    button.innerHTML=active
+      ? `<svg class="fullscreen-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v5H3M16 3v5h5M21 16h-5v5M3 16h5v5"/></svg>`
+      : `<svg class="fullscreen-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>`;
+    button.title=active?'退出全屏':'进入全屏';
+    button.setAttribute('aria-label',button.title);
+    button.setAttribute('aria-pressed',String(active));
+  }
+  $('fullscreenButton').addEventListener('click',async()=>{
+    try{
+      const active=!!(document.fullscreenElement||document.webkitFullscreenElement);
+      if(active){
+        if(document.exitFullscreen) await document.exitFullscreen();
+        else if(document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }else{
+        const root=document.documentElement;
+        if(root.requestFullscreen) await root.requestFullscreen();
+        else if(root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+      }
+    }catch(error){
+      // 若浏览器或系统策略不允许全屏，保留当前界面状态。
+    }
+    syncFullscreenButton();
+  });
+  document.addEventListener('fullscreenchange',syncFullscreenButton);
+  document.addEventListener('webkitfullscreenchange',syncFullscreenButton);
+
+  $('fixedThumbToggle').addEventListener('click',()=>{
+    const compact=$('fixedCard').classList.toggle('is-thumbnail');
+    const button=$('fixedThumbToggle');
+    button.classList.toggle('active',compact);
+    button.setAttribute('aria-pressed',String(compact));
+    button.title=compact?'固定盘面缩略显示':'固定盘面完整显示';
+  });
+
   $('settingsButton').addEventListener('click',openSettings);
   $('helpButton').addEventListener('click',openHelp);
   $('startButton').addEventListener('click',startRandomGame);
