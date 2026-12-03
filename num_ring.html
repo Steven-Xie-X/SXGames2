@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1220">
-<title>数字圆环</title>
+<title>旋环求和</title>
 <style>
 :root{
   color-scheme:dark;
@@ -181,7 +181,7 @@ main{padding-top:10px}
       <button class="icon-btn" id="settingsButton" type="button" aria-label="游戏设置" title="游戏设置">⚙</button>
       <button class="icon-btn" id="rulesButton" type="button" aria-label="游戏规则与操作说明" title="游戏规则与操作说明">?</button>
     </div>
-    <h1>数字圆环</h1>
+    <h1>旋环求和</h1>
     <div class="top-actions">
       <button class="icon-btn" id="undoButton" type="button" aria-label="撤回上一次旋转" title="撤回（仅练习模式）" disabled>↶</button>
       <button class="icon-btn" id="shareButton" type="button" aria-label="分享题目" title="分享当前题目">🔗</button>
@@ -196,8 +196,8 @@ main{padding-top:10px}
   <div class="meta" id="gameMeta" hidden aria-live="polite"></div>
 
   <div class="layout">
-    <section class="board" aria-label="数字圆环游戏区域">
-      <svg id="wheel" viewBox="0 0 720 720" role="group" aria-label="数字圆环" tabindex="0"></svg>
+    <section class="board" aria-label="旋环求和游戏区域">
+      <svg id="wheel" viewBox="0 0 720 720" role="group" aria-label="旋环求和" tabindex="0"></svg>
     </section>
 
     <aside class="panel">
@@ -656,19 +656,24 @@ function makeChecks(){
 function buildBoard(){
   svg.replaceChildren();ringViews=[];targetViews=[];
   svgEl('circle',{cx:C,cy:C,r:354,fill:'#0a1422',stroke:'#354760','stroke-width':1});
+  const practice=settings.mode==='practice';
+  // Keep the original challenge board, but reserve extra room for two lines in practice.
+  const targetInner=practice?270:OUTER_INNER;
   const targetGroup=svgEl('g',{'aria-label':'固定目标圆环'});
+  const targetLabels=svgEl('g',{'pointer-events':'none','aria-hidden':'true'});
   for(let j=0;j<12;j++){
-    const a=j*STEP,{inner,outer}= {inner:OUTER_INNER,outer:OUTER_OUTER};
+    const a=j*STEP,{inner,outer}= {inner:targetInner,outer:OUTER_OUTER};
     const path=svgEl('path',{d:sectorPath(inner,outer,a-STEP/2,a+STEP/2),fill:'#393329',stroke:'#66583d','stroke-width':1},targetGroup);
-    const target=svgEl('text',{...pointText(326,a),fill:'#f5cc79','font-size':22,'font-weight':780},targetGroup);
-    const sum=svgEl('text',{...pointText(304,a),fill:'#d2c3a9','font-size':12,'font-weight':600},targetGroup);
+    const pos=pointText((inner+outer)/2,a);
+    const target=svgEl('text',{x:pos.x,y:pos.y-(practice?13:0),fill:'#f5cc79','font-size':22,'font-weight':780},targetLabels);
+    const sum=svgEl('text',{x:pos.x,y:pos.y+13,fill:'#f2e8d5','font-size':16,'font-weight':700},targetLabels);
     target.textContent='';sum.textContent='';
     targetViews.push({path,target,sum});
   }
-  const n=settings.ringCount,thickness=(OUTER_INNER-(HUB_R+5))/n;
+  const n=settings.ringCount,thickness=(targetInner-(HUB_R+5))/n;
   for(let i=0;i<n;i++){
-    const outer=OUTER_INNER-i*thickness;
-    const inner=OUTER_INNER-(i+1)*thickness+1;
+    const outer=targetInner-i*thickness;
+    const inner=targetInner-(i+1)*thickness+1;
     const palette=PALETTE[i%PALETTE.length];
     const group=svgEl('g',{class:'move-ring','data-ring':i,'aria-label':`内环 ${ringNumber(i)}`});
     const background=svgEl('circle',{cx:C,cy:C,r:outer,fill:palette.fill,stroke:'#101b2b','stroke-width':2},group);
@@ -683,9 +688,11 @@ function buildBoard(){
   }
   const guides=svgEl('g',{'pointer-events':'none'});
   for(let j=0;j<12;j++){
-    const a=(j+.5)*STEP,[x1,y1]=polar(HUB_R+4,a),[x2,y2]=polar(OUTER_INNER,a);
+    const a=(j+.5)*STEP,[x1,y1]=polar(HUB_R+4,a),[x2,y2]=polar(targetInner,a);
     svgEl('line',{x1,y1,x2,y2,stroke:'#d8e8fa','stroke-width':.8,'stroke-opacity':.10,'stroke-dasharray':'3 7'},guides);
   }
+  // Render the labels above the ring artwork to avoid occlusion.
+  svg.appendChild(targetLabels);
   const hub=svgEl('g',{'pointer-events':'none'});
   svgEl('circle',{cx:C,cy:C,r:HUB_R,fill:'#0d1828',stroke:'#40536c','stroke-width':1.5},hub);
   const hubText=svgEl('text',{x:C,y:C,fill:'#66e3d2','font-size':38,'font-weight':760},hub);
@@ -766,7 +773,7 @@ function drawStatus(){
     view.path.setAttribute('fill',showMatch&&ok?'#164b43':'#393329');
     view.path.setAttribute('stroke',showMatch&&ok?'#66e3d2':'#66583d');
     view.target.setAttribute('fill',showMatch&&ok?'#a4f9e9':'#f5cc79');
-    view.sum.setAttribute('fill',ok?'#8bead8':'#d2c3a9');
+    view.sum.setAttribute('fill',ok?'#8bead8':'#f2e8d5');
     if(checkViews[j]){
       const cells=checkViews[j].cells,diff=current[j]-game.targets[j];
       cells[1].textContent=current[j];cells[2].textContent=game.targets[j];
