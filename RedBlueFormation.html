@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101c30">
+  <title>赤蓝拼阵 · 空间益智游戏</title>
+  <style>
+    :root{
+      color-scheme:dark;
+      font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+      color:#eaf2fa;background:#101c30;
+      --panel:#1b2a40;--panel2:#22354d;--line:#405671;
+      --red:#fb6468;--blue:#4ab7fa;--mint:#7ce0b4;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% -20%,#294364 0%,#101c30 55%)}
+    button,input{font:inherit}
+    button{cursor:pointer;touch-action:manipulation}
+    button:focus-visible,input:focus-visible{outline:3px solid #fff1a0;outline-offset:3px}
+    .shell{max-width:1220px;margin:auto;padding:18px clamp(12px,3vw,36px) 30px}
+    .topbar{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+    .icon-btn{width:44px;height:44px;flex:0 0 44px;border:1px solid #526b85;border-radius:13px;background:#243950;color:#f3f8ff;font-size:1.35rem;display:grid;place-items:center;box-shadow:0 5px 14px #07111e55}
+    .icon-btn:hover{background:#34516e;border-color:#8bb9d8}
+    .icon-btn:disabled{opacity:.38;cursor:not-allowed}
+    .title-group{min-width:0;flex:1}
+    .eyebrow{font-size:.72rem;font-weight:850;letter-spacing:.19em;color:var(--mint);margin:0 0 3px}
+    h1{font-size:clamp(1.8rem,4vw,2.65rem);margin:0;letter-spacing:.035em;line-height:1.1}
+    .header-actions{display:flex;gap:9px}
+    .header-actions .icon-btn{font-size:1.25rem}
+    .launch-row{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0 14px}
+    .launch-button{border:0;border-radius:12px;min-width:150px;padding:11px 25px;font-size:1.06rem;font-weight:900;box-shadow:0 4px 0 #09152366;transition:transform .12s,filter .12s}
+    .launch-button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+    .launch-button:active{transform:translateY(1px)}
+    .launch-button.start{background:linear-gradient(135deg,#65e89d,#25c978);color:#073c2a}
+    .launch-button.seed{background:linear-gradient(135deg,#71b8ff,#367df2);color:#08284d}
+    .meta-bar{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;margin:0 0 16px;border:1px solid #405671;border-radius:13px;background:#1b2a40d9}
+    .meta-item{display:flex;align-items:center;gap:6px;padding:3px 8px;color:#c5d6e6;font-size:.83rem}
+    .meta-item span{color:#8fa9c1}
+    .meta-item strong{color:#f3f8ff;font-weight:850;font-variant-numeric:tabular-nums}
+    .meta-bar[hidden]{display:none}
+    .progress{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 9px}
+    .progress-label{font-size:.84rem;color:#aac1d4;font-weight:800;letter-spacing:.08em}
+    #progressCount{font-weight:900;color:#a8edc7}
+    .tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;margin-bottom:10px;scrollbar-width:thin}
+    .tabs[hidden]{display:none}
+    .tab{flex:1 0 90px;min-height:43px;border:1px solid #4b6480;border-radius:11px;background:#1a2c43;color:#deebf8;font-weight:800;font-size:.9rem}
+    .tab[aria-selected=true]{background:#e8f5ff;border-color:#e8f5ff;color:#122a43;box-shadow:0 4px 0 #78baf0}
+    .tab.done{border-color:#4ab58a;color:#92f1bd;background:#173b3b}
+    .tab.done[aria-selected=true]{background:#d8ffdf;color:#155039}
+    .stage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+    .card{background:linear-gradient(160deg,#22344d,#1a2940);border:1px solid #405671;border-radius:19px;padding:clamp(12px,1.6vw,19px);min-width:0;box-shadow:0 13px 32px #06101c36}
+    .card h2{margin:0;font-size:clamp(1rem,1.5vw,1.17rem);display:flex;align-items:center;gap:8px}
+    .badge{display:inline-flex;justify-content:center;align-items:center;min-width:26px;height:26px;border-radius:8px;background:#38516e;color:#cfebff;font-size:.8rem}
+    .card p{min-height:2.5em;margin:6px 0 13px;color:#b9cde0;font-size:.81rem;line-height:1.4}
+    .board-wrap{width:100%;max-width:360px;aspect-ratio:1;margin:auto;overflow:hidden;border-radius:14px}
+    .board{--cell:16.666667%;position:relative;width:100%;height:100%;overflow:hidden;border-radius:14px;border:1px solid #4b637c;background-color:#2b4058;background-image:linear-gradient(to right,#50677e99 1px,transparent 1px),linear-gradient(to bottom,#50677e99 1px,transparent 1px);background-size:var(--cell) var(--cell)}
+    .board.dense{background-image:linear-gradient(to right,#50677e55 1px,transparent 1px),linear-gradient(to bottom,#50677e55 1px,transparent 1px)}
+    .tile{position:absolute;pointer-events:none}
+    .tile::before{content:"";position:absolute;inset:2px;border-radius:clamp(1px,.65vw,7px);background:#fb6468;border:1px solid #ff9a95;box-shadow:inset 0 -3px 0 #b73b51}
+    .tile.blue::before{background:var(--blue);border-color:#a6dfff;box-shadow:inset 0 -3px 0 #247abb}
+    .tile.red.touched::before{background:#e97767;border-color:#ffa498}
+    .tile.red.touched::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#331e20;font-size:clamp(12px,2.2vw,25px);font-weight:950}
+    .tile.overlap::before{background:repeating-linear-gradient(45deg,#f85e75 0 7px,#8a66dc 7px 14px);border-color:#ffd0dd}
+    .tile.overlap::after{content:"×";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:clamp(16px,2.8vw,30px);font-weight:950;text-shadow:0 1px 3px #622}
+    .board.dense .tile.red.touched::after,.board.dense .tile.overlap::after{display:none}
+    .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:11px;color:#d4e0ed;font-size:.8rem;justify-content:center}
+    .legend span{display:inline-flex;align-items:center;gap:6px}
+    .swatch{width:12px;height:12px;border-radius:3px;display:inline-block;background:var(--red)}
+    .swatch.blue-swatch{background:var(--blue)}
+    .controls{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0 0}
+    .control{border:1px solid #6994bb;border-radius:11px;color:#f4fbff;background:#315474;min-height:46px;padding:8px 6px;font-size:clamp(.82rem,1.3vw,.96rem);font-weight:800;transition:transform .13s,background .13s}
+    .control:hover{background:#416d91;transform:translateY(-1px)}
+    .control.mirror{background:#3b4f78}
+    .control.mirror:hover{background:#526699}
+    .tools{display:flex;gap:8px;margin-top:9px}
+    .tools button{flex:1;min-height:36px;background:transparent;color:#c9deee;border:1px solid #536d87;border-radius:10px;font-size:.81rem;font-weight:700}
+    .tools button:hover{background:#29425e}
+    .check{width:100%;min-height:49px;background:#84e6b2;border:0;border-radius:11px;color:#103a31;font-size:1.04rem;font-weight:900;margin-top:14px;box-shadow:0 4px 0 #46a886}
+    .check:hover{background:#b0f4ca}
+    .check:disabled,.control:disabled,.tools button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+    .status{min-height:48px;margin-top:11px;padding:10px 12px;border-radius:10px;background:#263e53;color:#d1e5f6;font-size:.88rem;line-height:1.5}
+    .status.good{background:#19483f;color:#bcf7d3}
+    .status.warn{background:#51383d;color:#ffe2dc}
+    .modal[hidden]{display:none}
+    .modal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px}
+    .modal-backdrop{position:absolute;inset:0;background:#050b14c9;backdrop-filter:blur(5px)}
+    .modal-card{position:relative;width:min(560px,100%);max-height:min(88vh,850px);overflow:auto;border:1px solid #50627a;border-radius:19px;background:#1e2b40;box-shadow:0 25px 80px #0009;padding:22px clamp(17px,4vw,28px) 23px}
+    .modal-header{display:flex;align-items:center;justify-content:center;position:relative;margin-bottom:19px}
+    .modal-header h2{margin:0;font-size:1.35rem;font-weight:900;text-align:center}
+    .modal-close{position:absolute;right:-7px;top:-7px;width:34px;height:34px;border:0;border-radius:9px;background:#34465e;color:#eaf2fa;font-size:1.25rem}
+    .modal-body{color:#d8e4f0}
+    .modal-actions{display:flex;justify-content:center;gap:12px;margin-top:21px}
+    .modal-btn{min-width:100px;min-height:44px;padding:9px 20px;border:0;border-radius:10px;font-weight:850;color:#f7fbff;background:#47596f}
+    .modal-btn.primary{background:#3c82f3}
+    .modal-btn.success{background:#32c982;color:#073c2a}
+    .settings-grid{display:grid;gap:15px}
+    .setting-row{display:grid;grid-template-columns:1fr 150px;align-items:center;gap:15px}
+    .setting-row label{color:#c7d4e1;font-size:.98rem;font-weight:650}
+    .setting-row input,.seed-input,.share-input{width:100%;height:45px;border:1px solid #46576d;border-radius:9px;background:#101a2b;color:#f5f8fc;text-align:center;font-size:1.02rem;font-weight:800;padding:8px 10px;min-width:0}
+    .setting-help{margin:5px 0 0;color:#8fa5ba;font-size:.76rem;line-height:1.4}
+    .mode-switch-row{display:flex;justify-content:center;align-items:center;gap:12px;margin:24px 0 2px}
+    .mode-label{font-size:.94rem;font-weight:800;color:#6f8298;transition:color .15s}
+    .mode-label.active.challenge{color:#76b6ff}
+    .mode-label.active.practice{color:#7ce0b4}
+    .mode-switch{width:58px;height:32px;border:0;border-radius:30px;background:#347ff0;padding:4px;display:flex;align-items:center;justify-content:flex-start;transition:background .15s}
+    .mode-switch span{width:24px;height:24px;border-radius:50%;background:white;box-shadow:0 1px 4px #0004;transition:transform .18s}
+    .mode-switch.practice{background:#39cf88}
+    .mode-switch.practice span{transform:translateX(26px)}
+    .form-error{min-height:20px;color:#ffaaa7;font-size:.82rem;text-align:center;margin-top:10px}
+    .seed-panel{max-width:330px;margin:auto}
+    .seed-panel label{display:block;text-align:center;margin-bottom:10px;color:#c4d3e2}
+    .seed-input{letter-spacing:.12em;text-transform:uppercase}
+    .answer-list{display:grid;gap:9px}
+    .answer-row{display:grid;grid-template-columns:72px 1fr;gap:10px;padding:11px 12px;border:1px solid #405671;border-radius:10px;background:#17263a}
+    .answer-row strong{color:#a9d9ff}
+    .answer-row span{color:#dce9f5;line-height:1.5}
+    .answer-note{color:#9fb4c8;font-size:.82rem;margin:0 0 12px;line-height:1.5}
+    .success-mark{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;margin:0 auto 12px;background:#1c644d;color:#a8f4c8;font-size:2rem;font-weight:950}
+    .success-title{text-align:center;font-size:1.12rem;font-weight:900;color:#b8f5d2;margin:0 0 17px}
+    .summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .summary-item{padding:10px;border:1px solid #405671;border-radius:10px;background:#17263a}
+    .summary-item span{display:block;color:#8fa9c1;font-size:.75rem;margin-bottom:4px}
+    .summary-item strong{color:#f2f7fc;font-size:.93rem;overflow-wrap:anywhere}
+    .share-panel{display:grid;gap:10px}
+    .share-panel p{margin:0;color:#a9bdd0;font-size:.85rem;line-height:1.5}
+    .share-input{text-align:left;font-size:.83rem;font-weight:600;letter-spacing:0}
+    .share-feedback{min-height:18px;text-align:center;color:#91edba;font-size:.8rem}
+    @media(max-width:900px){.stage{grid-template-columns:repeat(2,minmax(0,1fr))}.card.preview{grid-column:1/-1}.card.preview .board-wrap{max-width:320px}}
+    @media(max-width:620px){
+      .shell{padding:13px 11px 24px}
+      .topbar{gap:8px}
+      .icon-btn{width:40px;height:40px;flex-basis:40px;border-radius:11px}
+      .header-actions{gap:6px}
+      .launch-row{gap:9px}
+      .launch-button{flex:1;min-width:0;padding:10px 12px;font-size:.98rem}
+      .meta-bar{gap:4px;padding:8px}
+      .meta-item{font-size:.76rem;padding:3px 5px}
+      .stage{grid-template-columns:1fr}
+      .card.preview{grid-column:auto}
+      .card{padding:13px}
+      .card .board-wrap{max-width:340px}
+      .setting-row{grid-template-columns:1fr 126px;gap:8px}
+      .setting-row label{font-size:.88rem}
+      .modal-card{padding:19px 15px}
+      .modal-header h2{font-size:1.2rem}
+    }
+    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+
+    .help-content h3{margin:15px 0 6px;color:#a9d9ff;font-size:.96rem}
+    .help-content h3:first-child{margin-top:0}
+    .help-content p,.help-content li{color:#cbd9e7;font-size:.88rem;line-height:1.65}
+    .help-content p{margin:5px 0 8px}
+    .help-content ol,.help-content ul{padding-left:21px;margin:5px 0}
+    .help-content li{margin:3px 0}
+    .help-tip{padding:10px 12px;border:1px solid #3f6c62;border-radius:9px;background:#173d3a;color:#baf3d1!important}
+
+
+    .meta-bar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;gap:4px 6px}
+    .meta-item{min-width:0;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 4px}
+    @media(max-width:620px){
+      .meta-bar{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 3px}
+      .meta-item{justify-content:flex-start;font-size:.72rem;padding:3px 2px}
+    }
+
+
+    /* V3：减少底部留白，扩大盘面并居中开始入口 */
+    .shell{max-width:1440px;min-height:100vh;display:flex;flex-direction:column;padding-bottom:16px}
+    .launch-row{justify-content:center}
+    .launch-button{min-width:170px}
+    .stage{flex:1;align-items:stretch}
+    .stage.challenge-mode{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+    .stage.challenge-mode .card:not(.preview){display:flex;flex-direction:column}
+    .stage.challenge-mode .board-wrap{width:100%;max-width:none;aspect-ratio:1;flex:0 0 auto}
+    .stage.challenge-mode .legend{margin-top:10px}
+    @media(max-width:900px){
+      .stage.challenge-mode .board-wrap{max-width:none;width:100%}
+    }
+    @media(max-width:620px){
+      .shell{padding-bottom:12px}
+      .launch-button{min-width:0}
+      .stage.challenge-mode{grid-template-columns:1fr}
+      .stage.challenge-mode .board-wrap{width:100%;max-width:380px;aspect-ratio:1}
+    }
+
+    /* 本轮界面优化 */
+    .topbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px}
+    .left-actions{display:flex;align-items:center;gap:8px}
+    .title-group{min-width:0;flex:initial;text-align:center}
+    .title-group h1{text-align:center}
+    .eyebrow{display:none}
+    .stage.challenge-mode{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .stage.challenge-mode .card.preview{display:none}
+    .operation-info{display:flex;justify-content:center;align-items:center;gap:clamp(10px,2vw,22px);flex-wrap:wrap;margin-top:10px;padding:10px 9px;border:1px solid #435c76;border-radius:10px;background:#17283d;color:#a9bfd3;font-size:.86rem}
+    .operation-info strong{color:#eaf4ff;font-weight:900;font-variant-numeric:tabular-nums}
+    .meta-bar{min-height:44px}
+    .tabs{min-height:48px}
+    .tab:disabled{opacity:.75;cursor:default}
+    .tab.placeholder{background:#1a2c43;color:#a9bfd3;border-style:dashed}
+    @media(max-width:900px){
+      .stage.challenge-mode{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media(max-width:620px){
+      .topbar{grid-template-columns:auto minmax(0,1fr) auto;gap:6px}
+      .left-actions{gap:5px}
+      .icon-btn{width:38px;height:38px;flex-basis:38px;font-size:1.15rem}
+      .header-actions{gap:5px}
+      .header-actions .icon-btn{font-size:1.05rem}
+      .title-group h1{font-size:clamp(1.45rem,6vw,2rem)}
+      .stage.challenge-mode{grid-template-columns:1fr}
+      .operation-info{font-size:.8rem;gap:9px}
+    }
+
+
+    /* V4：盘面优先、操作信息图形化、移动端双盘并排 */
+    .stage{align-items:stretch;gap:14px}
+    .stage .card{min-width:0}
+    .stage .board-wrap{margin:0 auto;width:100%;max-width:none}
+    .stage.challenge-mode{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+    .stage.challenge-mode .card:not(.preview){display:flex;flex-direction:column;align-items:stretch}
+    .stage.challenge-mode .card:not(.preview) .board-wrap{margin:8px auto 0;flex:0 0 auto}
+    .stage.challenge-mode .card.preview{display:none}
+    .card h2{min-height:28px}
+    .card p,.legend,.tools,.operation-info{display:none!important}
+    .controls{margin:10px 0 0;gap:8px}
+    .control{position:relative;overflow:visible}
+    .rotate-control{padding-right:24px}
+    .rotation-badge{
+      position:absolute;top:-9px;right:-7px;z-index:2;
+      display:grid;place-items:center;width:23px;height:23px;
+      border-radius:50%;border:2px solid #d8efff;
+      background:#e8f5ff;color:#173b5a;
+      font-size:.76rem;font-weight:950;line-height:1;
+      box-shadow:0 2px 7px #06142699
+    }
+    .control.mirror.active{
+      color:#fff;background:linear-gradient(135deg,#8d78f4,#5968d9);
+      border-color:#c4b8ff;box-shadow:0 0 0 2px #8d78f455,inset 0 -3px 0 #3947a4
+    }
+    .status[hidden]{display:none!important}
+    .status:not([hidden]){display:block;margin-top:9px;min-height:0}
+    @media(max-width:620px){
+      .shell{padding:9px 8px 12px}
+      .topbar{margin-bottom:7px}
+      .launch-row{justify-content:center;margin:7px 0 8px;gap:8px}
+      .launch-button{flex:0 1 44%;min-width:0;padding:8px 9px;font-size:.9rem;min-height:40px}
+      .meta-bar{margin-bottom:8px;padding:6px;gap:2px}
+      .meta-item{font-size:.68rem;padding:2px}
+      .progress{margin:5px 0 5px}
+      .tabs{gap:5px;padding:1px 1px 5px;margin-bottom:5px}
+      .tab{flex:1 0 48px;min-height:34px;font-size:.72rem;border-radius:8px}
+      .stage{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+      .stage.challenge-mode{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+      .card{padding:8px;border-radius:12px}
+      .card h2{min-height:22px;font-size:.82rem;gap:5px;white-space:nowrap}
+      .badge{min-width:19px;height:19px;border-radius:6px;font-size:.68rem}
+      .stage .board-wrap{width:100%;max-width:none;aspect-ratio:1}
+      .stage.challenge-mode .card:not(.preview) .board-wrap{margin:5px auto 0}
+      .controls{grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}
+      .control{min-height:39px;padding:5px 2px;font-size:.64rem;line-height:1.2;border-radius:8px}
+      .rotate-control{padding-right:12px}
+      .rotation-badge{width:19px;height:19px;top:-8px;right:-5px;font-size:.65rem}
+      .check{min-height:38px;margin-top:8px;font-size:.82rem;border-radius:8px}
+      .stage .card.preview{grid-column:1/-1}
+      .modal-card{max-height:92vh}
+    }
+
+
+    /* V5：移动端固定盘面与操作盘面上下排列 */
+    @media(max-width:620px){
+      .stage,
+      .stage.challenge-mode{
+        grid-template-columns:minmax(0,1fr)!important;
+        align-items:stretch;
+        gap:10px;
+      }
+      .stage>.card:not(.preview){
+        width:100%;
+        min-width:0;
+      }
+      .stage>.card:not(.preview) .board-wrap{
+        width:100%;
+        max-width:360px;
+        margin:5px auto 0;
+      }
+      .stage .card.preview{
+        grid-column:auto;
+      }
+    }
+
+
+    /* V6：顶部信息区可折叠，收起后保留窄条展开入口 */
+    .top-panel{display:block}
+    .top-panel-togglebar{
+      display:flex;justify-content:center;align-items:center;
+      width:100%;min-height:25px;margin:1px 0 9px
+    }
+    .top-panel-toggle{
+      display:inline-flex;align-items:center;justify-content:center;gap:7px;
+      min-height:26px;padding:3px 15px;border:1px solid #405a74;
+      border-radius:999px;background:#1a2d43;color:#b7cadd;
+      font-size:.73rem;font-weight:750;line-height:1;cursor:pointer;
+      transition:background .18s,border-color .18s,color .18s
+    }
+    .top-panel-toggle:hover{background:#263e59;border-color:#6d91b3;color:#fff}
+    body.top-panel-collapsed #topPanel{display:none}
+    body.top-panel-collapsed .top-panel-togglebar{
+      min-height:30px;margin:0 0 8px
+    }
+    body.top-panel-collapsed .top-panel-toggle{
+      width:100%;min-height:30px;border-radius:9px;
+      background:#192b41;border-style:dashed;color:#c2d4e5
+    }
+    @media(max-width:620px){
+      .top-panel-togglebar{min-height:23px;margin:0 0 6px}
+      .top-panel-toggle{min-height:24px;padding:3px 13px;font-size:.68rem}
+      body.top-panel-collapsed .top-panel-togglebar{min-height:28px;margin:0 0 6px}
+      body.top-panel-collapsed .top-panel-toggle{min-height:28px}
+    }
+
+  </style>
+</head>
+<body>
+<main class="shell">
+  <div class="top-panel" id="topPanel">
+<header class="topbar">
+    <div class="left-actions">
+      <button class="icon-btn" id="settingsButton" type="button" title="游戏设置" aria-label="游戏设置">⚙</button>
+      <button class="icon-btn" id="helpButton" type="button" title="游戏规则与操作说明" aria-label="游戏规则与操作说明">?</button>
+    </div>
+    <div class="title-group"><h1>赤蓝拼阵</h1></div>
+    <div class="header-actions">
+      <button class="icon-btn" id="shareButton" type="button" title="分享当前题目" aria-label="分享当前题目" disabled>🔗</button>
+      <button class="icon-btn" id="answerButton" type="button" title="查看答案" aria-label="查看答案" disabled>💡</button>
+    </div>
+  </header>
+
+  <div class="launch-row">
+    <button class="launch-button start" id="startButton" type="button">开始游戏</button>
+    <button class="launch-button seed" id="seedButton" type="button">指定编号</button>
+  </div>
+
+  <div class="meta-bar" id="metaBar" aria-live="polite"></div>
+
+  <div class="progress">
+    <span class="progress-label">选择操作盘面</span>
+    <span id="progressCount">等待开始</span>
+  </div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="操作盘面列表"></div>
+  </div>
+  <div class="top-panel-togglebar">
+    <button class="top-panel-toggle" id="topPanelToggle" type="button"
+      aria-controls="topPanel" aria-expanded="true" aria-label="收起上方区域">
+      <span aria-hidden="true">⌃</span> 收起上方区域
+    </button>
+  </div>
+
+<section class="stage" id="stage" aria-label="游戏盘面">
+    <article class="card">
+      <h2><span class="badge">A</span> 固定盘面</h2>
+      <div class="board-wrap"><div id="fixedBoard" class="board" role="img" aria-label="固定盘面"></div></div>
+    </article>
+
+    <article class="card">
+      <h2><span class="badge">B</span> 操作盘面 <span id="boardTitle"></span></h2>
+      <div class="board-wrap"><div id="operationBoard" class="board" role="img" aria-label="当前操作盘面"></div></div>
+      <div class="controls">
+        <button id="rotateButton" class="control rotate-control" type="button" disabled>
+          ⟳ 顺时针旋转 90°<span id="rotationBadge" class="rotation-badge">0</span>
+        </button>
+        <button id="mirrorButton" class="control mirror" type="button" aria-pressed="false" disabled>⇄ 左右镜像</button>
+      </div>
+      <button id="checkButton" class="check" type="button" disabled>验证这一块</button>
+      <div id="status" class="status" role="status" aria-live="polite" hidden></div>
+    </article>
+
+    <article class="card preview" id="previewCard">
+      <h2><span class="badge">C</span> 叠放预览</h2>
+      <div class="board-wrap"><div id="previewBoard" class="board" role="img" aria-label="红蓝叠放预览"></div></div>
+    </article>
+  </section>
+
+</main>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-backdrop" id="modalBackdrop"></div>
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 id="modalTitle">游戏设置</h2>
+      <button class="modal-close" id="modalClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const DEFAULTS = {size:6, redSpec:'8', count:6, mode:'challenge'};
+  const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let settings = {...DEFAULTS};
+  let game = null;
+  let active = 0;
+  let notice = '';
+  let timerHandle = null;
+  let draftMode = 'challenge';
+
+  const xy = (i,n) => [i % n, Math.floor(i / n)];
+  const index = (x,y,n) => y*n+x;
+  const key = s => [...s].sort((a,b)=>a-b).join(',');
+  const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
+
+  function neighbors(i,n){
+    const [x,y] = xy(i,n), out=[];
+    if(x>0) out.push(i-1);
+    if(x<n-1) out.push(i+1);
+    if(y>0) out.push(i-n);
+    if(y<n-1) out.push(i+n);
+    return out;
+  }
+  function frontier(shape,forbidden,n){
+    const out=new Set();
+    for(const i of shape) for(const j of neighbors(i,n)){
+      if(!shape.has(j) && (!forbidden || !forbidden.has(j))) out.add(j);
+    }
+    return [...out];
+  }
+  function rotate(shape,n){
+    return new Set([...shape].map(i=>{
+      const [x,y]=xy(i,n);
+      return index(n-1-y,x,n);
+    }));
+  }
+  function mirror(shape,n){
+    return new Set([...shape].map(i=>{
+      const [x,y]=xy(i,n);
+      return index(n-1-x,y,n);
+    }));
+  }
+  function connected(shape,n){
+    if(!shape.size) return false;
+    const first=shape.values().next().value, seen=new Set([first]), queue=[first];
+    for(let at=0;at<queue.length;at++){
+      for(const j of neighbors(queue[at],n)){
+        if(shape.has(j)&&!seen.has(j)){seen.add(j);queue.push(j)}
+      }
+    }
+    return seen.size===shape.size;
+  }
+  function allRedServed(blue,red,n){
+    for(const i of red){
+      if(!neighbors(i,n).some(j=>blue.has(j))) return false;
+    }
+    return true;
+  }
+  // 蓝格可以彼此分离，但所有红格与蓝格合在一起必须构成一个连通区域。
+  function combinedConnected(blue,red,n){
+    const occupied=new Set([...blue,...red]);
+    if(!occupied.size) return false;
+    const first=occupied.values().next().value;
+    const seen=new Set([first]),queue=[first];
+    for(let at=0;at<queue.length;at++){
+      for(const j of neighbors(queue[at],n)){
+        if(occupied.has(j)&&!seen.has(j)){
+          seen.add(j);
+          queue.push(j);
+        }
+      }
+    }
+    return seen.size===occupied.size;
+  }
+  function valid(blue,red,n){
+    for(const i of blue) if(red.has(i)) return false;
+    return allRedServed(blue,red,n)&&combinedConnected(blue,red,n);
+  }
+
+  // 使用编号和参数生成可复现的伪随机序列。
+  function hashSeed(text){
+    let h=2166136261;
+    for(let i=0;i<text.length;i++){
+      h^=text.charCodeAt(i);
+      h=Math.imul(h,16777619);
+    }
+    return h>>>0;
+  }
+  function makeRng(seed){
+    let a=seed>>>0;
+    return function(){
+      a=(a+0x6D2B79F5)>>>0;
+      let t=a;
+      t=Math.imul(t^(t>>>15),t|1);
+      t^=t+Math.imul(t^(t>>>7),t|61);
+      return ((t^(t>>>14))>>>0)/4294967296;
+    };
+  }
+  const randInt=(rng,min,max)=>min+Math.floor(rng()*(max-min+1));
+  const sample=(arr,rng)=>arr[Math.floor(rng()*arr.length)];
+  function shuffle(arr,rng){
+    const out=[...arr];
+    for(let i=out.length-1;i>0;i--){
+      const j=Math.floor(rng()*(i+1));
+      [out[i],out[j]]=[out[j],out[i]];
+    }
+    return out;
+  }
+
+  // 去除对称图案产生的重复布局，得到旋转/镜像后的不同形态。
+  function uniqueOrientations(shape,n){
+    const out=[],seen=new Set();
+    for(let mirrored=0;mirrored<2;mirrored++){
+      let t=mirrored?mirror(shape,n):new Set(shape);
+      for(let turns=0;turns<4;turns++){
+        const k=key(t);
+        if(!seen.has(k)){
+          seen.add(k);
+          out.push({shape:new Set(t),key:k,mirrored,turns});
+        }
+        t=rotate(t,n);
+      }
+    }
+    return out;
+  }
+  function countSolutions(shape,red,n){
+    return uniqueOrientations(shape,n).filter(o=>valid(o.shape,red,n)).length;
+  }
+
+  // 生成连通、偏细长且不对称的蓝色图案，尽量保留足够多的红格候选邻位。
+  function growShape(n,target,rng){
+    const mid=Math.floor(n/2);
+    const sx=clamp(mid+randInt(rng,-1,1),0,n-1);
+    const sy=clamp(mid+randInt(rng,-1,1),0,n-1);
+    const shape=new Set([index(sx,sy,n)]);
+    while(shape.size<target){
+      const f=frontier(shape,shape,n);
+      if(!f.length) return null;
+      let minAdj=5, pool=[];
+      for(const p of f){
+        const degree=neighbors(p,n).filter(j=>shape.has(j)).length;
+        if(degree<minAdj){minAdj=degree;pool=[p]}
+        else if(degree===minAdj) pool.push(p);
+      }
+      shape.add(sample(pool,rng));
+    }
+    return shape;
+  }
+
+  // 选择红格：每个候选红格都接触原始蓝图案，并用集合覆盖法排除其余 7 种方向。
+  function chooseUniqueRed(shape,redCount,n,rng){
+    const orientations=uniqueOrientations(shape,n);
+    if(orientations.length!==8) return null;
+    const baseKey=key(shape);
+    const alternatives=orientations.filter(o=>o.key!==baseKey);
+    const candidates=frontier(shape,shape,n);
+    if(candidates.length<redCount) return null;
+
+    const masks=candidates.map(p=>{
+      let mask=0;
+      alternatives.forEach((o,j)=>{
+        if(o.shape.has(p) || !neighbors(p,n).some(v=>o.shape.has(v))){
+          mask|=(1<<j);
+        }
+      });
+      return mask;
+    });
+
+    const states=1<<alternatives.length;
+    let dp=Array(states).fill(null);
+    dp[0]=[];
+    for(let ci=0;ci<candidates.length;ci++){
+      const next=dp.slice(), m=masks[ci];
+      for(let mask=0;mask<states;mask++){
+        const chosen=dp[mask];
+        if(chosen && chosen.length<redCount){
+          const nextMask=mask|m;
+          if(!next[nextMask] || next[nextMask].length>chosen.length+1){
+            next[nextMask]=[...chosen,ci];
+          }
+        }
+      }
+      dp=next;
+    }
+
+    const full=states-1, cover=dp[full];
+    if(!cover || cover.length>redCount) return null;
+    const picked=cover.map(i=>candidates[i]);
+    const remaining=shuffle(candidates.filter(p=>!picked.includes(p)),rng);
+    picked.push(...remaining.slice(0,redCount-picked.length));
+    if(picked.length!==redCount) return null;
+
+    const red=new Set(picked);
+    return countSolutions(shape,red,n)===1 ? red : null;
+  }
+
+  function componentCount(shape,n){
+    if(!shape.size) return 0;
+    const seen=new Set();
+    let count=0;
+    for(const start of shape){
+      if(seen.has(start)) continue;
+      count++;
+      const queue=[start];
+      seen.add(start);
+      for(let at=0;at<queue.length;at++){
+        for(const j of neighbors(queue[at],n)){
+          if(shape.has(j)&&!seen.has(j)){
+            seen.add(j);
+            queue.push(j);
+          }
+        }
+      }
+    }
+    return count;
+  }
+
+  function makeBase(n,redCount,rng){
+    const maxBlue=n*n-redCount;
+    if(maxBlue<2 || redCount>maxBlue*4) return null;
+
+    // 先生成一个整体连通的“红蓝占用区域”，再把其中的红格作为隔断，
+    // 从而让蓝格本身明确形成至少两个互不相连的部分。
+    const blueTarget=Math.min(maxBlue,Math.max(10,Math.round(n*2.5),Math.ceil(redCount*1.35)));
+    const occupiedTarget=Math.min(n*n,blueTarget+redCount);
+
+    for(let attempt=0;attempt<180;attempt++){
+      const occupied=growShape(n,occupiedTarget,rng);
+      if(!occupied) continue;
+
+      // 同一个占用区域内尝试不同红格组合；红蓝并集天然保持连通。
+      for(let pick=0;pick<1800;pick++){
+        const chosen=shuffle([...occupied],rng).slice(0,redCount);
+        const red=new Set(chosen);
+        const blue=new Set([...occupied].filter(i=>!red.has(i)));
+
+        if(blue.size<2 || componentCount(blue,n)<2) continue;
+        if(!allRedServed(blue,red,n)) continue;
+        if(!combinedConnected(blue,red,n)) continue;
+
+        const orientations=uniqueOrientations(blue,n);
+        if(orientations.length!==8) continue;
+        const solutions=orientations.filter(o=>valid(o.shape,red,n));
+        if(solutions.length!==1) continue;
+
+        return {shape:blue,red,occupied};
+      }
+    }
+    return null;
+  }
+
+  function makeVariant(base,red,used,n,rng){
+    for(let attempt=0;attempt<1400;attempt++){
+      const shape=new Set(base);
+
+      // 从不同蓝色分区中随机移除格子；不再以蓝色自身连通作为条件。
+      if(rng()<.78){
+        const removable=shuffle([...shape],rng);
+        const removeN=randInt(rng,1,Math.min(5,Math.max(1,shape.size-1)));
+        for(const p of removable.slice(0,removeN)){
+          const test=new Set(shape);
+          test.delete(p);
+          if(componentCount(test,n)>=2 &&
+             allRedServed(test,red,n) &&
+             combinedConnected(test,red,n)){
+            shape.delete(p);
+          }
+        }
+      }
+
+      // 少量增加蓝格以改变图案；如果意外把不同分区连起来，最终检查会拒绝。
+      const addN=randInt(rng,0,2);
+      for(let j=0;j<addN;j++){
+        const f=frontier(shape,red,n);
+        if(!f.length) break;
+        shape.add(sample(f,rng));
+      }
+
+      const k=key(shape);
+      if(used.has(k)||componentCount(shape,n)<2) continue;
+      if(!allRedServed(shape,red,n)||!combinedConnected(shape,red,n)) continue;
+
+      const orientations=uniqueOrientations(shape,n);
+      if(orientations.length!==8) continue;
+      const solutions=orientations.filter(o=>valid(o.shape,red,n));
+      if(solutions.length!==1) continue;
+
+      used.add(k);
+      return {shape,solution:solutions[0].shape};
+    }
+    return null;
+  }
+
+  function makeBoard(shape,solution,n,rng){
+    const choices=uniqueOrientations(shape,n).filter(o=>o.key!==key(solution));
+    if(!choices.length) throw new Error('无法生成初始打乱方向');
+    const initial=new Set(sample(choices,rng).shape);
+    return {
+      original:new Set(initial),current:new Set(initial),solution:new Set(solution),
+      done:false,rotationCount:0,mirrored:false
+    };
+  }
+
+  function parseRedSpec(value,n){
+    const text=String(value).trim();
+    const m=/^(\d+)\s*(?:[-~—]\s*(\d+))?$/.exec(text);
+    if(!m) throw new Error('红格数量请输入单个数字或范围，例如 8 或 6-10。');
+    const min=Number(m[1]),max=m[2]?Number(m[2]):min;
+    if(!Number.isSafeInteger(min)||!Number.isSafeInteger(max)||min<1||max<min||max>=n*n){
+      throw new Error(`红格数量范围应为 1 至 ${n*n-1}，且范围下限不能大于上限。`);
+    }
+    return {min,max,canonical:min===max?String(min):`${min}-${max}`};
+  }
+
+  function generatePuzzle(id,config){
+    const n=config.size, count=config.count;
+    const range=parseRedSpec(config.redSpec,n);
+    const seedText=`${id}|${n}|${range.canonical}|${count}`;
+    const rng=makeRng(hashSeed(seedText));
+    const redCount=randInt(rng,range.min,range.max);
+
+    for(let attempt=0;attempt<55;attempt++){
+      const base=makeBase(n,redCount,rng);
+      if(!base || componentCount(base.shape,n)<2) continue;
+      const used=new Set([key(base.shape)]);
+      const pieces=[{shape:base.shape,solution:base.shape}];
+      let failed=false;
+      for(let i=1;i<count;i++){
+        const variant=makeVariant(base.shape,base.red,used,n,rng);
+        if(!variant){failed=true;break}
+        pieces.push(variant);
+      }
+      if(failed) continue;
+
+      const boards=pieces.map(p=>makeBoard(p.shape,p.solution,n,rng));
+      const allUnique=boards.every(b=>
+        componentCount(b.solution,n)>=2 &&
+        uniqueOrientations(b.original,n).filter(o=>valid(o.shape,base.red,n)).length===1
+      );
+      if(allUnique) return {id,n,red:base.red,redCount,boards};
+    }
+    throw new Error('当前参数组合暂时无法生成足够的唯一解题目。请减少红格数量、缩小红格范围，或增大盘面尺寸后重试。');
+  }
+
+  function metrics(blue,red,n){
+    let overlap=0,untouched=0;
+    for(const i of blue) if(red.has(i)) overlap++;
+    for(const i of red) if(!neighbors(i,n).some(j=>blue.has(j))) untouched++;
+    return {overlap,untouched,regionConnected:combinedConnected(blue,red,n)};
+  }
+  function findPath(start,target,n){
+    const targetKey=key(target),startKey=key(start);
+    if(startKey===targetKey) return [];
+    const queue=[{shape:new Set(start),path:[]}],seen=new Set([startKey]);
+    for(let at=0;at<queue.length;at++){
+      const item=queue[at];
+      for(const [label,fn] of [
+        ['顺时针旋转 90°',s=>rotate(s,n)],
+        ['左右镜像',s=>mirror(s,n)]
+      ]){
+        const next=fn(item.shape),k=key(next);
+        if(seen.has(k)) continue;
+        const path=[...item.path,label];
+        if(k===targetKey) return path;
+        seen.add(k);queue.push({shape:next,path});
+      }
+    }
+    return null;
+  }
+
+  function formatTime(ms){
+    const total=Math.max(0,Math.floor(ms/1000));
+    const h=Math.floor(total/3600),m=Math.floor((total%3600)/60),s=total%60;
+    return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':');
+  }
+  function elapsedNow(){
+    if(!game) return 0;
+    return game.elapsedMs+(game.startedAt?Date.now()-game.startedAt:0);
+  }
+  function stopTimer(){
+    if(timerHandle){clearInterval(timerHandle);timerHandle=null}
+    if(game&&game.startedAt){
+      game.elapsedMs+=Date.now()-game.startedAt;
+      game.startedAt=null;
+    }
+  }
+  function startTimer(){
+    if(timerHandle) clearInterval(timerHandle);
+    game.startedAt=Date.now();
+    timerHandle=setInterval(()=>renderMeta(),500);
+  }
+  function randomId(){
+    const bytes=new Uint8Array(6);
+    if(window.crypto&&window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+    else for(let i=0;i<bytes.length;i++) bytes[i]=Math.floor(Math.random()*256);
+    return [...bytes].map(v=>ALPHABET[v%ALPHABET.length]).join('');
+  }
+
+  function drawBoard(el,n,red,blue,kind){
+    el.innerHTML='';
+    el.style.setProperty('--cell',`${100/n}%`);
+    el.classList.toggle('dense',n>14);
+    const tiles=[];
+    if(kind==='fixed'){
+      for(const i of red) tiles.push([i,'red']);
+    }else if(kind==='operation'){
+      for(const i of blue) tiles.push([i,'blue']);
+    }else if(kind==='preview'){
+      for(const i of red){
+        if(blue.has(i)) tiles.push([i,'overlap']);
+        else if(neighbors(i,n).some(j=>blue.has(j))) tiles.push([i,'red touched']);
+        else tiles.push([i,'red']);
+      }
+      for(const i of blue) if(!red.has(i)) tiles.push([i,'blue']);
+    }
+    const frag=document.createDocumentFragment();
+    for(const [i,type] of tiles){
+      const [x,y]=xy(i,n),tile=document.createElement('div');
+      tile.className='tile '+type;
+      tile.style.left=`${x*100/n}%`;
+      tile.style.top=`${y*100/n}%`;
+      tile.style.width=`${100/n}%`;
+      tile.style.height=`${100/n}%`;
+      frag.appendChild(tile);
+    }
+    el.appendChild(frag);
+    el.setAttribute('aria-label',`${n} 行 ${n} 列盘面`);
+  }
+
+  function renderMeta(){
+    const modeName=settings.mode==='challenge'?'挑战模式':'练习模式';
+    if(!game){
+      $('metaBar').innerHTML=`
+        <div class="meta-item"><span>题目编号</span><strong>—</strong></div>
+        <div class="meta-item"><span>盘面大小</span><strong>${settings.size} × ${settings.size}</strong></div>
+        <div class="meta-item"><span>红格数量</span><strong>${settings.redSpec}</strong></div>
+        <div class="meta-item"><span>作答时间</span><strong>00:00:00</strong></div>
+        <div class="meta-item"><span>题目数量</span><strong>${settings.count}</strong></div>
+        <div class="meta-item"><span>游戏模式</span><strong>${modeName}</strong></div>`;
+      return;
+    }
+    $('metaBar').innerHTML=`
+      <div class="meta-item"><span>题目编号</span><strong>${game.id}</strong></div>
+      <div class="meta-item"><span>盘面大小</span><strong>${game.n} × ${game.n}</strong></div>
+      <div class="meta-item"><span>红格数量</span><strong>${game.redCount}</strong></div>
+      <div class="meta-item"><span>作答时间</span><strong id="timerValue">${formatTime(elapsedNow())}</strong></div>
+      <div class="meta-item"><span>题目数量</span><strong>${game.boards.length}</strong></div>
+      <div class="meta-item"><span>游戏模式</span><strong>${modeName}</strong></div>`;
+  }
+
+  function renderAll(){
+    const n=game?game.n:settings.size;
+    const red=game?game.red:new Set();
+    const board=game?game.boards[active]:null;
+    const empty=new Set();
+    const shownBlue=board?(settings.mode==='practice'?board.current:board.original):empty;
+
+    $('stage').classList.toggle('challenge-mode',settings.mode==='challenge');
+    drawBoard($('fixedBoard'),n,red,empty,'fixed');
+    drawBoard($('operationBoard'),n,empty,shownBlue,'operation');
+
+    if(settings.mode==='practice'){
+      drawBoard($('previewBoard'),n,red,board?board.current:empty,'preview');
+    }
+
+    $('boardTitle').textContent=game?`${active+1} / ${game.boards.length}`:'';
+
+    $('progressCount').textContent=game
+      ?`${game.boards.filter(b=>b.done).length} / ${game.boards.length} 完成`
+      :`0 / ${settings.count} 完成`;
+
+    // 未开始时也显示占位盘面标签，开始后不改变页面结构。
+    $('tabs').innerHTML='';
+    const tabCount=game?game.boards.length:settings.count;
+    for(let i=0;i<tabCount;i++){
+      const b=game?game.boards[i]:null;
+      const tab=document.createElement('button');
+      tab.type='button';
+      tab.className='tab'+(b&&b.done?' done':'')+(!game?' placeholder':'');
+      tab.textContent=`${b&&b.done?'✓ ':''}第 ${i+1} 块`;
+      tab.setAttribute('role','tab');
+      tab.setAttribute('aria-selected',String(game&&active===i));
+      tab.disabled=!game;
+      if(game) tab.addEventListener('click',()=>{active=i;notice='';renderAll()});
+      $('tabs').appendChild(tab);
+    }
+
+    $('rotationBadge').textContent=board?String(board.rotationCount%4):'0';
+    $('mirrorButton').classList.toggle('active',!!(board&&board.mirrored));
+    $('mirrorButton').setAttribute('aria-pressed',String(!!(board&&board.mirrored)));
+
+    const status=$('status');
+    let statusText='';
+    if(game&&!game.completed&&!board.done&&notice){
+      statusText=notice;
+    }else if(game&&!game.completed&&!board.done&&settings.mode==='practice'){
+      const m=metrics(board.current,red,n);
+      statusText=`重合 ${m.overlap} 格 · 未接触红格 ${m.untouched} 个 · 红蓝区域${m.regionConnected?'已连通':'未连通'}`;
+    }
+    status.textContent=statusText;
+    status.hidden=!statusText;
+
+    const disabled=!game||game.completed;
+    ['rotateButton','mirrorButton','checkButton'].forEach(id=>$(id).disabled=disabled);
+    $('shareButton').disabled=!game;
+    $('answerButton').disabled=!game;
+    renderMeta();
+  }
+
+  function openModal(title,body,actions){
+    $('modalTitle').textContent=title;
+    $('modalBody').innerHTML=body;
+    $('modalActions').innerHTML=actions||'';
+    $('modal').hidden=false;
+    $('modalClose').focus();
+  }
+  function closeModal(){$('modal').hidden=true}
+  function escapeHtml(value){
+    return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  }
+
+  function updateModeSwitch(){
+    const practice=draftMode==='practice';
+    $('modeSwitch').classList.toggle('practice',practice);
+    $('challengeLabel').classList.toggle('active',!practice);
+    $('challengeLabel').classList.toggle('challenge',!practice);
+    $('practiceLabel').classList.toggle('active',practice);
+    $('practiceLabel').classList.toggle('practice',practice);
+    $('modeSwitch').setAttribute('aria-pressed',String(practice));
+  }
+
+  function openHelp(){
+    openModal('❔ 游戏规则与操作说明',`
+      <div class="help-content">
+        <h3>一、游戏目标</h3>
+        <p>将每块蓝色图案通过旋转和左右镜像，调整到固定盘面上，使红格与蓝格满足全部规则。</p>
+        <h3>二、判定规则</h3>
+        <ol>
+          <li><strong>不能重叠：</strong>蓝色格子不能覆盖任何红色格子。</li>
+          <li><strong>红格要接触蓝格：</strong>每个红格都必须至少与一个蓝格上下左右共边。</li>
+          <li><strong>红蓝区域连通：</strong>把红格和蓝格看作一个整体，所有格子必须通过上下左右相邻连成一个区域。</li>
+          <li><strong>蓝格允许分离：</strong>蓝色格子本身不要求彼此连通，只要红蓝合并后的区域连通即可。</li>
+        </ol>
+        <h3>三、操作方法</h3>
+        <ul>
+          <li><strong>顺时针旋转 90°：</strong>将当前蓝色图案顺时针转动四分之一圈。</li>
+          <li><strong>左右镜像：</strong>将当前蓝色图案沿竖直中线左右翻转。</li>
+          <li><strong>旋转次数标记：</strong>显示 0–3 次；旋转 4 次等同于 0 次。</li>
+          <li><strong>镜像按钮：</strong>按钮高亮表示当前已启用左右镜像。</li>
+          <li><strong>验证这一块：</strong>检查当前盘面是否满足所有规则。通过后可继续下一块。</li>
+        </ul>
+        <h3>四、两种游戏模式</h3>
+        <ul>
+          <li><strong>挑战模式：</strong>操作后不显示图案变化；旋转次数显示在旋转按钮角标，镜像状态通过按钮高亮表示。</li>
+          <li><strong>练习模式：</strong>实时显示操作后的蓝色图案，以及红蓝叠放预览。</li>
+        </ul>
+        <h3>五、编号与答案</h3>
+        <p>题目编号由 1 至 6 位字母或数字组成。在相同盘面大小、红格数量设置和操作盘面数量下，输入相同编号会生成同一道题目。右上角灯泡可查看当前盘面的解题步骤，分享图标可复制题目链接。</p>
+        <p class="help-tip">每块操作盘面都经过唯一解筛选：符合全部规则的最终蓝色布局只有一种。</p>
+      </div>
+    `,`<button class="modal-btn primary" id="helpClose" type="button">我知道了</button>`);
+    $('helpClose').addEventListener('click',closeModal);
+  }
+
+  function openSettings(){
+    draftMode=settings.mode;
+    openModal('⚙ 游戏设置',`
+      <div class="settings-grid">
+        <div class="setting-row">
+          <label for="modalSize">盘面大小（5-200）</label>
+          <input id="modalSize" type="number" min="5" max="200" value="${settings.size}">
+        </div>
+        <div class="setting-row">
+          <div>
+            <label for="modalRed">红格数量</label>
+            <p class="setting-help">可输入数量或范围，例如 8 或 6-10</p>
+          </div>
+          <input id="modalRed" type="text" inputmode="numeric" value="${escapeHtml(settings.redSpec)}">
+        </div>
+        <div class="setting-row">
+          <label for="modalCount">操作盘面数量</label>
+          <input id="modalCount" type="number" min="1" max="20" value="${settings.count}">
+        </div>
+      </div>
+      <div class="mode-switch-row">
+        <span id="challengeLabel" class="mode-label">挑战模式</span>
+        <button id="modeSwitch" class="mode-switch" type="button" aria-label="切换游戏模式"><span></span></button>
+        <span id="practiceLabel" class="mode-label">练习模式</span>
+      </div>
+      <div id="settingsError" class="form-error"></div>
+    `,`
+      <button class="modal-btn" id="settingsCancel" type="button">取消</button>
+      <button class="modal-btn primary" id="settingsApply" type="button">应用</button>
+    `);
+    $('modeSwitch').addEventListener('click',()=>{
+      draftMode=draftMode==='challenge'?'practice':'challenge';
+      updateModeSwitch();
+    });
+    updateModeSwitch();
+    $('settingsCancel').addEventListener('click',closeModal);
+    $('settingsApply').addEventListener('click',applySettings);
+  }
+
+  function applySettings(){
+    const error=$('settingsError');
+    try{
+      const size=Number($('modalSize').value);
+      const count=Number($('modalCount').value);
+      if(!Number.isInteger(size)||size<5||size>200) throw new Error('盘面大小必须是 5 至 200 的整数。');
+      if(!Number.isInteger(count)||count<1||count>20) throw new Error('操作盘面数量必须是 1 至 20 的整数。');
+      const red=parseRedSpec($('modalRed').value,size);
+      const next={size,redSpec:red.canonical,count,mode:draftMode};
+      const puzzleChanged=next.size!==settings.size||next.redSpec!==settings.redSpec||next.count!==settings.count;
+      settings=next;
+      if(puzzleChanged){
+        stopTimer();
+        game=null;active=0;notice='设置已应用，请点击“开始游戏”生成新题目。';
+      }
+      closeModal();
+      renderAll();
+      if(puzzleChanged) $('status').textContent=notice;
+    }catch(e){
+      error.textContent=e.message;
+    }
+  }
+
+  function startGameWithId(rawId,quiet=false){
+    const id=String(rawId).trim().toUpperCase();
+    if(!/^[A-Z0-9]{1,6}$/.test(id)){
+      if(!quiet) showMessage('编号格式不正确','题目编号必须由 1 至 6 位英文字母或数字组成。');
+      return false;
+    }
+    try{
+      const puzzle=generatePuzzle(id,settings);
+      stopTimer();
+      game={...puzzle,startedAt:null,elapsedMs:0,completed:false};
+      active=0;notice='';
+      startTimer();
+      closeModal();
+      renderAll();
+      return true;
+    }catch(e){
+      if(!quiet) showMessage('暂时无法生成题目',e.message);
+      return false;
+    }
+  }
+
+  function startRandomGame(){
+    let lastError=null;
+    for(let i=0;i<5;i++){
+      const id=randomId();
+      if(startGameWithId(id,true)) return;
+      lastError='当前设置无法生成唯一解题目，请调整设置后重试。';
+    }
+    showMessage('暂时无法开始游戏',lastError||'请调整设置后重试。');
+  }
+
+  function openSeedDialog(){
+    openModal('指定题目编号',`
+      <div class="seed-panel">
+        <label for="seedInput">输入 1-6 位字母或数字编号</label>
+        <input id="seedInput" class="seed-input" type="text" maxlength="6" autocomplete="off" spellcheck="false" placeholder="例如 A12B3">
+        <div id="seedError" class="form-error"></div>
+      </div>
+    `,`
+      <button class="modal-btn" id="seedCancel" type="button">取消</button>
+      <button class="modal-btn primary" id="seedGenerate" type="button">生成题目</button>
+    `);
+    $('seedCancel').addEventListener('click',closeModal);
+    const submit=()=>{
+      const ok=startGameWithId($('seedInput').value);
+      if(!ok && $('modal').hidden===false && $('seedError')){
+        $('seedError').textContent='请输入 1-6 位英文字母或数字。';
+      }
+    };
+    $('seedGenerate').addEventListener('click',submit);
+    $('seedInput').addEventListener('keydown',e=>{if(e.key==='Enter')submit()});
+    $('seedInput').focus();
+  }
+
+  function showMessage(title,message){
+    openModal(title,`<p style="margin:0;line-height:1.7;text-align:center">${escapeHtml(message)}</p>`,
+      `<button class="modal-btn primary" id="messageOk" type="button">知道了</button>`);
+    $('messageOk').addEventListener('click',closeModal);
+  }
+
+  function showAnswer(){
+    if(!game) return;
+    const rows=game.boards.map((b,i)=>{
+      if(b.done) return `<div class="answer-row"><strong>第 ${i+1} 块</strong><span>已完成 ✓</span></div>`;
+      const path=findPath(b.current,b.solution,game.n);
+      const m=metrics(b.current,game.red,game.n);
+      let text;
+      if(!m.overlap&&!m.untouched) text='当前方向已经正确，无需操作。';
+      else if(path&&path.length) text=path.join(' → ');
+      else text='未找到操作路径。';
+      return `<div class="answer-row"><strong>第 ${i+1} 块</strong><span>${escapeHtml(text)}</span></div>`;
+    }).join('');
+    openModal('💡 答案提示',`
+      <p class="answer-note">以下步骤从每块图案的当前方向开始计算；按顺序执行旋转或镜像即可到达唯一正确布局。</p>
+      <div class="answer-list">${rows}</div>
+    `,`<button class="modal-btn primary" id="answerClose" type="button">关闭</button>`);
+    $('answerClose').addEventListener('click',closeModal);
+  }
+
+  function shareUrl(){
+    const url=new URL(window.location.href);
+    url.searchParams.set('id',game.id);
+    url.searchParams.set('size',String(settings.size));
+    url.searchParams.set('red',settings.redSpec);
+    url.searchParams.set('count',String(settings.count));
+    url.searchParams.set('mode',settings.mode);
+    return url.toString();
+  }
+  function shareCurrent(){
+    if(!game) return;
+    const link=shareUrl();
+    openModal('分享当前题目',`
+      <div class="share-panel">
+        <p>复制下面的链接，其他玩家打开后即可用相同编号和参数生成同一道题目。</p>
+        <input id="shareInput" class="share-input" type="text" readonly>
+        <div id="shareFeedback" class="share-feedback"></div>
+      </div>
+    `,`
+      <button class="modal-btn" id="shareClose" type="button">关闭</button>
+      <button class="modal-btn primary" id="copyShare" type="button">复制链接</button>
+    `);
+    $('shareInput').value=link;
+    $('shareClose').addEventListener('click',closeModal);
+    $('copyShare').addEventListener('click',async()=>{
+      const input=$('shareInput');
+      try{
+        if(navigator.clipboard&&navigator.clipboard.writeText){
+          await navigator.clipboard.writeText(link);
+        }else{
+          input.focus();input.select();
+          const copied=document.execCommand&&document.execCommand('copy');
+          if(!copied) throw new Error('clipboard unavailable');
+        }
+        $('shareFeedback').textContent='链接已复制，可以分享给其他玩家。';
+      }catch(e){
+        input.focus();input.select();
+        $('shareFeedback').textContent='请手动复制上方链接。';
+      }
+    });
+  }
+
+  function showSuccess(){
+    const elapsed=formatTime(game.elapsedMs);
+    const modeName=settings.mode==='challenge'?'挑战模式':'练习模式';
+    openModal('🎉 挑战成功',`
+      <div class="success-mark">✓</div>
+      <p class="success-title">恭喜！全部 ${game.boards.length} 块操作盘面均已完成。</p>
+      <div class="summary-grid">
+        <div class="summary-item"><span>题目编号</span><strong>${game.id}</strong></div>
+        <div class="summary-item"><span>盘面大小</span><strong>${game.n} × ${game.n}</strong></div>
+        <div class="summary-item"><span>红格数量</span><strong>${game.redCount}</strong></div>
+        <div class="summary-item"><span>作答时间</span><strong>${elapsed}</strong></div>
+        <div class="summary-item"><span>题目数量</span><strong>${game.boards.length}</strong></div>
+        <div class="summary-item"><span>游戏模式</span><strong>${modeName}</strong></div>
+      </div>
+    `,`
+      <button class="modal-btn" id="successClose" type="button">关闭</button>
+      <button class="modal-btn success" id="successNew" type="button">再来一题</button>
+    `);
+    $('successClose').addEventListener('click',closeModal);
+    $('successNew').addEventListener('click',()=>{closeModal();startRandomGame()});
+  }
+
+  function change(fn,operation){
+    if(!game||game.completed) return;
+    const board=game.boards[active];
+    board.current=fn(board.current,game.n);
+    if(operation==='rotate') board.rotationCount=(board.rotationCount+1)%4;
+    if(operation==='mirror') board.mirrored=!board.mirrored;
+    board.done=false;notice='';
+    renderAll();
+  }
+
+  function checkCurrent(){
+    if(!game||game.completed) return;
+    const board=game.boards[active],m=metrics(board.current,game.red,game.n);
+    if(m.overlap===0&&m.untouched===0&&m.regionConnected){
+      board.done=true;notice='';
+      if(game.boards.every(b=>b.done)){
+        game.completed=true;
+        stopTimer();
+        renderAll();
+        showSuccess();
+        return;
+      }
+      renderAll();
+      const next=game.boards.findIndex((b,i)=>!b.done&&i>active);
+      const nextIndex=next>=0?next:game.boards.findIndex(b=>!b.done);
+      window.setTimeout(()=>{
+        if(game&&!game.completed&&game.boards[active]===board&&board.done){
+          active=nextIndex;renderAll();
+        }
+      },650);
+    }else{
+      const reasons=[];
+      if(m.overlap) reasons.push(`${m.overlap} 格蓝红重合`);
+      if(m.untouched) reasons.push(`${m.untouched} 个红格尚未接触蓝格`);
+      if(!m.regionConnected) reasons.push('红蓝合并区域尚未连通');
+      notice='还差一点：'+reasons.join('；')+'。';
+      renderAll();
+    }
+  }
+
+  function loadSharedPuzzle(){
+    const params=new URLSearchParams(window.location.search);
+    const id=params.get('id');
+    if(!id) return;
+    try{
+      const size=Number(params.get('size')||DEFAULTS.size);
+      const count=Number(params.get('count')||DEFAULTS.count);
+      const redSpec=params.get('red')||DEFAULTS.redSpec;
+      const mode=params.get('mode')==='practice'?'practice':'challenge';
+      if(!Number.isInteger(size)||size<5||size>200||!Number.isInteger(count)||count<1||count>20) return;
+      parseRedSpec(redSpec,size);
+      settings={size,redSpec:parseRedSpec(redSpec,size).canonical,count,mode};
+      startGameWithId(id,false);
+    }catch(e){
+      console.warn('共享题目参数无效：',e);
+    }
+  }
+
+  $('topPanelToggle').addEventListener('click',()=>{
+    const collapsed=document.body.classList.toggle('top-panel-collapsed');
+    const button=$('topPanelToggle');
+    button.innerHTML=collapsed
+      ? '<span aria-hidden="true">⌄</span> 展开上方区域'
+      : '<span aria-hidden="true">⌃</span> 收起上方区域';
+    button.setAttribute('aria-expanded',String(!collapsed));
+    button.setAttribute('aria-label',collapsed?'展开上方区域':'收起上方区域');
+  });
+  $('settingsButton').addEventListener('click',openSettings);
+  $('helpButton').addEventListener('click',openHelp);
+  $('startButton').addEventListener('click',startRandomGame);
+  $('seedButton').addEventListener('click',openSeedDialog);
+  $('shareButton').addEventListener('click',shareCurrent);
+  $('answerButton').addEventListener('click',showAnswer);
+  $('rotateButton').addEventListener('click',()=>change(rotate,'rotate'));
+  $('mirrorButton').addEventListener('click',()=>change(mirror,'mirror'));
+  $('checkButton').addEventListener('click',checkCurrent);
+  $('modalClose').addEventListener('click',closeModal);
+  $('modalBackdrop').addEventListener('click',closeModal);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!$('modal').hidden){closeModal();return}
+    if(!$('modal').hidden||e.altKey||e.ctrlKey||e.metaKey||e.target instanceof HTMLInputElement) return;
+    if(e.key.toLowerCase()==='r') change(rotate,'rotate');
+    else if(e.key.toLowerCase()==='m') change(mirror,'mirror');
+    else if(e.key==='Enter') checkCurrent();
+  });
+
+  renderAll();
+  loadSharedPuzzle();
+})();
+</script>
+</body>
+</html>
